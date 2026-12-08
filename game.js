@@ -375,6 +375,8 @@
       this.angleCardEl = document.getElementById("hud-angle-card");
       this.stressEl = document.getElementById("hud-stress");
       this.stressCardEl = document.getElementById("hud-stress-card");
+      this.bridgesEl = document.getElementById("hud-bridges");
+      this.bridgesCardEl = document.getElementById("hud-bridges-card");
       this.progressTextEl = document.getElementById("hud-progress-text");
       this.progressFillEl = document.getElementById("hud-progress-fill");
     }
@@ -387,6 +389,8 @@
       isRotating = false,
       highlightedLines = 0,
       totalLines = 9,
+      activatedBridges = 0,
+      totalBridges = 3,
       alignmentState = "idle",
     }) {
       const clampedProgress = Math.max(0, Math.min(100, Math.round(progress)));
@@ -405,6 +409,15 @@
       }
       if (this.stressCardEl) {
         this.stressCardEl.classList.toggle("is-aligned", alignmentState === "aligned");
+      }
+      if (this.bridgesEl) {
+        this.bridgesEl.textContent = `${activatedBridges} / ${totalBridges}`;
+      }
+      if (this.bridgesCardEl) {
+        this.bridgesCardEl.classList.toggle(
+          "is-aligned",
+          totalBridges > 0 && activatedBridges === totalBridges
+        );
       }
       this.progressTextEl.textContent = `${clampedProgress}%`;
       this.progressFillEl.style.width = `${clampedProgress}%`;
@@ -1073,12 +1086,15 @@
         isRotating: false,
         highlightedLines: 0,
         totalLines: 9,
+        activatedBridges: 0,
+        totalBridges: BRIDGES.length,
         alignmentState: "idle",
         time: 0,
       };
 
       this.bridgeStates = this.createBridgeStates(LEVELS[0]);
       this.statusBanner = { text: "", tone: "info", timer: 0 };
+      this.lockNoticeCooldown = 0;
 
       // Shared garden collider & miniature garden explorer starting on Terrace 1
       this.gardenCollider = new GardenCollision(
@@ -1151,12 +1167,14 @@
             };
           }),
           isInspected: false,
+          isAngleAligned: false,
           isAligned: false,
           angularErrorDeg: 90,
           rotateHint: "↻",
           allHighlighted: false,
           activated: false,
           activateAnim: 0,
+          activeBlend: 0,
           rejectFeedback: 0,
         };
       });
@@ -1233,22 +1251,33 @@
 
       if (!target.allHighlighted) {
         target.rejectFeedback = 1;
-        const remaining = target.stressLines.filter((l) => !l.highlighted).length;
+        const done = target.stressLines.filter((l) => l.highlighted).length;
+        const total = target.stressLines.length;
         this.showStatusBanner(
-          `Span ${target.index + 1} locked — reveal & align ${remaining} more stress line${remaining === 1 ? "" : "s"}!`,
+          `Activation Failed: Highlight all stress lines on Span ${target.index + 1} first (${done} / ${total})!`,
+          "misaligned"
+        );
+        return;
+      }
+
+      if (!target.isAngleAligned) {
+        target.rejectFeedback = 1;
+        this.showStatusBanner(
+          `Activation Failed: Filter misaligned (Δ${target.angularErrorDeg}° ${target.rotateHint}) — align filters with Span ${target.index + 1}!`,
           "misaligned"
         );
         return;
       }
 
       target.activated = true;
-      target.activateAnim = 0.05;
+      target.activateAnim = 0.02;
       this.state.score += 150;
-      const allActive = this.bridgeStates.every((b) => b.activated);
+      const activeCount = this.bridgeStates.filter((b) => b.activated).length;
+      const allActive = activeCount === this.bridgeStates.length;
       this.showStatusBanner(
         allActive
-          ? "All Crystal Spans Activated! Sanctuary Path Complete (+150)"
-          : `Crystal Span ${target.index + 1} Activated! Safe to Cross (+150)`,
+          ? `All ${this.bridgeStates.length} Crystal Spans Activated! Cross to the Sanctuary (+150)`
+          : `Span ${target.index + 1} Activated (${activeCount}/${this.bridgeStates.length})! Safe to Cross (+150)`,
         "aligned",
         3.2
       );
@@ -1279,6 +1308,8 @@
 
       this.state.highlightedLines = highlighted;
       this.state.totalLines = total;
+      this.state.activatedBridges = activatedCount;
+      this.state.totalBridges = this.bridgeStates.length;
       this.state.progress = progress;
       this.state.alignmentState = alignmentState;
       this.hud.render(this.state);
@@ -1339,6 +1370,7 @@
       this.bridgeStates = this.createBridgeStates(targetLevel);
       this.gardenCollider.setBridgeStates(this.bridgeStates);
       this.statusBanner = { text: "", tone: "info", timer: 0 };
+      this.lockNoticeCooldown = 0;
 
       this.state.screen = "playing";
       this.state.level = targetLevel.id;
@@ -1610,7 +1642,37 @@
     update(dt) {
       this.state.time += dt;
       this.particles.update(dt);
-      this.player.update(dt, this.getPlayerInputAxes());
+
+      const prevPlayerX = this.player.x;
+      const prevPlayerY = this.player.y;
+      const inputAxes = this.getPlayerInputAxes();
+      this.player.update(dt, inputAxes);
+
+      if (this.lockNoticeCooldown > 0) {
+        this.lockNoticeCooldown = Math.max(0, this.lockNoticeCooldown - dt);
+      }
+
+      // Detect if player is pushing against an inactive bridge and show clear failure feedback
+      if (this.state.screen === "playing" && this.lockNoticeCooldown <= 0) {
+        const moved = Math.hypot(this.player.x - prevPlayerX, this.player.y - prevPlayerY);
+        const tryingToMove = Math.hypot(inputAxes.x, inputAxes.y) > 0 || Boolean(this.player.targetPoint);
+        if (tryingToMove && moved < 0.35) {
+          for (const b of this.bridgeStates) {
+            if (b.activated) continue;
+            const dStart = Math.hypot(this.player.x - b.x1, this.player.y - b.y1);
+            const dEnd = Math.hypot(this.player.x - b.x2, this.player.y - b.y2);
+            if (Math.min(dStart, dEnd) <= 24) {
+              b.rejectFeedback = 1;
+              this.lockNoticeCooldown = 1.8;
+              this.showStatusBanner(
+                `Cannot cross Span ${b.index + 1} — align polariscope & activate it first!`,
+                "misaligned"
+              );
+              break;
+            }
+          }
+        }
+      }
 
       // Smooth & precise polariscope filter rotation
       const rotateDir = this.getFilterRotationInput();
@@ -1721,8 +1783,9 @@
         }
 
         b.isInspected = anyLineInside || this.isPointInsidePolariscope(midX, midY);
+        b.isAngleAligned = b.angularErrorDeg <= levelCfg.toleranceDeg;
         const wasAligned = b.isAligned;
-        b.isAligned = b.isInspected && b.angularErrorDeg <= levelCfg.toleranceDeg;
+        b.isAligned = b.isInspected && b.isAngleAligned;
         if (b.isAligned !== wasAligned) {
           stateChanged = true;
         }
@@ -1744,7 +1807,7 @@
           b.allHighlighted = true;
           stateChanged = true;
           this.showStatusBanner(
-            `Span ${b.index + 1} Stress Lines Highlighted! Press Space or Tap Span to Activate`,
+            `Span ${b.index + 1} Ready! Keep Aligned & Press Space or Tap Span to Activate`,
             "aligned",
             3.0
           );
@@ -1752,8 +1815,11 @@
           b.allHighlighted = nowAll;
         }
 
-        if (b.activated && b.activateAnim < 1) {
-          b.activateAnim = Math.min(1, b.activateAnim + dt * 2.2);
+        if (b.activated) {
+          if (b.activateAnim < 1) {
+            b.activateAnim = Math.min(1, b.activateAnim + dt * 1.5);
+          }
+          b.activeBlend += (1 - b.activeBlend) * (1 - Math.exp(-dt * 6));
         }
         if (b.rejectFeedback > 0) {
           b.rejectFeedback = Math.max(0, b.rejectFeedback - dt * 2.4);
@@ -2207,6 +2273,7 @@
         allHighlighted,
         activated,
         activateAnim,
+        activeBlend,
         rejectFeedback,
       } = bridge;
       const t = this.state.time;
@@ -2296,16 +2363,35 @@
         ctx.fill();
       }
 
-      // Activation wave sweep along newly stabilized span
+      // Activation wave sweep + illuminated crossing chevrons along active span
       if (activated && activateAnim < 1) {
         const wp = sampleBridgeCenterline(bridge, activateAnim);
-        const waveGrad = ctx.createRadialGradient(wp.x, wp.y, 2, wp.x, wp.y, 28);
-        waveGrad.addColorStop(0, "rgba(255, 248, 198, 0.88)");
+        const waveGrad = ctx.createRadialGradient(wp.x, wp.y, 2, wp.x, wp.y, 30);
+        waveGrad.addColorStop(0, "rgba(255, 248, 198, 0.92)");
         waveGrad.addColorStop(1, "rgba(255, 248, 198, 0)");
         ctx.fillStyle = waveGrad;
         ctx.beginPath();
-        ctx.arc(wp.x, wp.y, 28, 0, Math.PI * 2);
+        ctx.arc(wp.x, wp.y, 30, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      if (activated && activeBlend > 0.05) {
+        ctx.strokeStyle = `rgba(244, 248, 210, ${0.42 * activeBlend})`;
+        ctx.lineWidth = 1.6;
+        for (const r of [0.25, 0.5, 0.75]) {
+          const cp = sampleBridgeCenterline(bridge, r);
+          const nextCp = sampleBridgeCenterline(bridge, Math.min(1, r + 0.03));
+          const ca = Math.atan2(nextCp.y - cp.y, nextCp.x - cp.x);
+          ctx.save();
+          ctx.translate(cp.x, cp.y);
+          ctx.rotate(ca);
+          ctx.beginPath();
+          ctx.moveTo(-3, -3.5);
+          ctx.lineTo(2, 0);
+          ctx.lineTo(-3, 3.5);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       // Hidden / revealed / highlighted stress lines embedded inside the glass deck
@@ -2400,6 +2486,15 @@
         ctx.arc(sx, sy - 8, 2.8, 0, Math.PI * 2);
         ctx.arc(sx, sy + 8, 2.4, 0, Math.PI * 2);
         ctx.fill();
+
+        // Expanding activation ripple ring at stanchions when span activates
+        if (activated && activateAnim < 1) {
+          ctx.strokeStyle = `rgba(245, 220, 130, ${(1 - activateAnim) * 0.75})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(sx, sy - 8, 4 + activateAnim * 16, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
       ctx.restore();
