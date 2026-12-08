@@ -148,22 +148,65 @@
     },
     {
       id: 2,
-      name: "Sakura Breeze Arch",
-      spans: "3 Spans · 3 Barrier Colors",
-      swatch: "#e9a39b",
-      skyTop: "#1a1f28",
-      skyMid: "#29333c",
-      skyHorizon: "#464952",
-      sunGlow: "rgba(238, 179, 173, 0.25)",
+      name: "Colorful Canopy",
+      spans: "3 Spans · 10 Stress Lines · Hazards",
+      swatch: "#e58bb6",
+      skyTop: "#1b1429",
+      skyMid: "#342246",
+      skyHorizon: "#5d3b54",
+      sunGlow: "rgba(255, 198, 138, 0.28)",
+      waterTop: "#20223d",
+      waterDeep: "#101424",
       terraceCount: 4,
       initialAngle: 0.35,
-      toleranceDeg: 14,
-      phaseDuration: 3.6,
-      goal: { x: 1175, y: 318, radius: 22, label: "Sakura Sanctuary" },
+      toleranceDeg: 13,
+      phaseDuration: 3.4,
+      goal: { x: 1175, y: 318, radius: 22, label: "Canopy Sanctuary" },
+      treePalettes: [
+        ["#8c621c", "#c99632", "#f6d365"],
+        ["#8f3858", "#d4658c", "#f9b4cb"],
+        ["#483675", "#7a5eb3", "#b89df2"],
+        ["#7d2922", "#be4535", "#f2815e"],
+      ],
       bridgeConfigs: [
-        { bridgeIndex: 0, optimalDeg: 58, requiredPhase: "red", stressRatios: [0.2, 0.5, 0.8] },
-        { bridgeIndex: 1, optimalDeg: 118, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { bridgeIndex: 2, optimalDeg: 164, requiredPhase: "cyan", stressRatios: [0.22, 0.52, 0.78] },
+        { bridgeIndex: 0, shape: "arched", optimalDeg: 58, requiredPhase: "red", stressRatios: [0.2, 0.5, 0.8] },
+        { bridgeIndex: 1, shape: "scurve", optimalDeg: 118, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 2, shape: "faceted", optimalDeg: 164, requiredPhase: "cyan", stressRatios: [0.22, 0.52, 0.78] },
+      ],
+      hazards: [
+        {
+          kind: "knot",
+          baseX: 500,
+          baseY: 423,
+          rangeX: 82,
+          rangeY: 7,
+          speed: 1.05,
+          phase: 0.2,
+          radius: 11,
+          label: "Terrace 2 Branch-Knot",
+        },
+        {
+          kind: "knot",
+          baseX: 810,
+          baseY: 368,
+          rangeX: 88,
+          rangeY: 8,
+          speed: 1.32,
+          phase: 1.8,
+          radius: 11.5,
+          label: "Terrace 3 Branch-Knot",
+        },
+        {
+          kind: "knot",
+          baseX: 1110,
+          baseY: 318,
+          rangeX: 52,
+          rangeY: 9,
+          speed: 1.5,
+          phase: 3.1,
+          radius: 11,
+          label: "Sanctuary Guard Knot",
+        },
       ],
     },
     {
@@ -1221,6 +1264,8 @@
       };
 
       this.bridgeStates = this.createBridgeStates(LEVELS[0]);
+      this.hazardStates = this.createHazardStates(LEVELS[0]);
+      this.hazardCooldown = 0;
       this.statusBanner = { text: "", tone: "info", timer: 0 };
       this.lockNoticeCooldown = 0;
 
