@@ -97,6 +97,35 @@
     return BARRIER_PHASES.find((p) => p.id === phaseId) || BARRIER_PHASES[0];
   }
 
+  // Interactive one-step-at-a-time beginner tutorial for Level 1 (Zen Garden)
+  const LEVEL1_TUTORIAL_STEPS = Object.freeze([
+    {
+      title: "Welcome to Zen Garden!",
+      text: "Explore this peaceful bonsai terrace. Reveal hidden stress lines inside the transparent bridge, unlock its barrier, and reach the Zen Sanctuary.",
+      cta: "Continue →",
+    },
+    {
+      title: "Movement with WASD & Arrow Keys",
+      text: "Move using W / S or ↑ / ↓ keys (or click/tap a terrace). Press Tab or the Mode button to let A / D and ← / → walk horizontally too.",
+      cta: "Continue →",
+    },
+    {
+      title: "Rotating the Polariscope",
+      text: "Rotate the optical filters using A / D or ← / → (in Filter mode), Q / E, your Mouse Wheel, or by dragging the polariscope lens.",
+      cta: "Continue →",
+    },
+    {
+      title: "Identify & Activate Stress Lines",
+      text: "Aim the lens over the glass bridge and rotate toward 045° until all 3 hidden stress lines glow bright jade. When Barrier matches Cyan, press Space or tap the bridge to unlock it.",
+      cta: "Continue →",
+    },
+    {
+      title: "Cross the Activated Bridge",
+      text: "Once the transparent bridge glows emerald, cross it using WASD, Arrow keys, or click/tap to reach the Zen Sanctuary on Terrace 2!",
+      cta: "Got It",
+    },
+  ]);
+
   // All 5 adventure levels with tailored tolerances, barrier phase speeds & stress puzzles
   const LEVELS = Object.freeze([
     {
@@ -1131,7 +1160,12 @@
       this.objectiveBannerEl = document.getElementById("level-objective-banner");
       this.objLevelBadgeEl = document.getElementById("obj-level-badge");
       this.objStepPillEl = document.getElementById("obj-step-pill");
+      this.objTitleEl = document.getElementById("obj-title");
       this.objTextEl = document.getElementById("obj-text");
+      this.tutorialControlsEl = document.getElementById("tutorial-controls");
+      this.tutorialDotsEl = document.getElementById("tutorial-dots");
+      this.tutorialNextBtnEl = document.getElementById("btn-tutorial-next");
+      this.tutorialSkipBtnEl = document.getElementById("btn-tutorial-skip");
       this.completeOverlayEl = document.getElementById("level-complete-overlay");
       this.completeKickerEl = document.getElementById("complete-kicker");
       this.completeHeadingEl = document.getElementById("level-complete-heading");
@@ -1164,6 +1198,8 @@
         barrierPhaseShift: false,
         alignmentState: "idle",
         levelCompleted: false,
+        tutorialStep: 0,
+        tutorialCompleted: false,
         hasMoved: false,
         hasRotated: false,
         time: 0,
@@ -1481,13 +1517,30 @@
     }
 
     getObjectiveInfo(levelCfg) {
+      if (levelCfg.id === 1 && !this.state.tutorialCompleted && !this.state.levelCompleted) {
+        const idx = Math.max(0, Math.min(LEVEL1_TUTORIAL_STEPS.length - 1, this.state.tutorialStep));
+        const step = LEVEL1_TUTORIAL_STEPS[idx];
+        return {
+          isTutorial: true,
+          stepIndex: idx,
+          totalSteps: LEVEL1_TUTORIAL_STEPS.length,
+          stepLabel: `Step ${idx + 1} / ${LEVEL1_TUTORIAL_STEPS.length}`,
+          tone: "tutorial",
+          title: step.title,
+          text: step.text,
+          cta: step.cta,
+        };
+      }
+
       const currentPhase = this.getCurrentBarrierPhase();
       const nextBridge = this.bridgeStates.find((b) => !b.activated);
 
       if (this.state.levelCompleted) {
         return {
+          isTutorial: false,
           stepLabel: "Complete",
           tone: "complete",
+          title: "",
           text: `${levelCfg.name} cleared! Advance to the next garden terrace.`,
         };
       }
@@ -1495,72 +1548,66 @@
       if (!nextBridge) {
         const goalLabel = (levelCfg.goal && levelCfg.goal.label) || "Sanctuary";
         return {
-          stepLabel: levelCfg.id === 1 ? "Step 4 / 4" : "Final Step",
+          isTutorial: false,
+          stepLabel: "Final Step",
           tone: "ready",
-          text:
-            levelCfg.id === 1
-              ? `Bridge unlocked! Walk across the glowing crystal bridge to the ${goalLabel} on Terrace 2.`
-              : `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
+          title: "",
+          text: `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
         };
       }
 
       const optAngle = String(nextBridge.optimalDeg).padStart(3, "0");
-      if (levelCfg.id === 1) {
-        if (!this.state.hasMoved && !nextBridge.isInspected) {
-          return {
-            stepLabel: "Step 1 / 4",
-            tone: "guide",
-            text: "Move toward the crystal bridge (Click terrace, W/S, or Tab + WASD) to bring it inside your polariscope.",
-          };
-        }
-        if (!nextBridge.allHighlighted) {
-          return {
-            stepLabel: "Step 2 / 4",
-            tone: "guide",
-            text: `Rotate the polariscope (A / D, ← / →, Wheel, or Drag Lens) toward ${optAngle}° to light up all ${nextBridge.stressLines.length} stress lines.`,
-          };
-        }
-        if (currentPhase.id !== nextBridge.requiredPhase) {
-          return {
-            stepLabel: "Step 3 / 4",
-            tone: "guide",
-            text: `Stress lines aligned! Watch the Barrier cycle (Red → Amber → Cyan) and wait for ${nextBridge.requiredPhaseLabel}.`,
-          };
-        }
-        return {
-          stepLabel: "Step 3 / 4",
-          tone: "ready",
-          text: `${nextBridge.requiredPhaseLabel} phase active! Press Space or Click / Tap the crystal bridge to unlock it.`,
-        };
-      }
-
       const spanNum = nextBridge.index + 1;
       if (!nextBridge.allHighlighted) {
         return {
+          isTutorial: false,
           stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
           tone: "guide",
+          title: "",
           text: `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines.`,
         };
       }
       if (currentPhase.id !== nextBridge.requiredPhase) {
         return {
+          isTutorial: false,
           stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
           tone: "guide",
+          title: "",
           text: `Span ${spanNum} aligned — wait for the ${nextBridge.requiredPhaseLabel} barrier phase (currently ${currentPhase.label}).`,
         };
       }
       return {
+        isTutorial: false,
         stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
         tone: "ready",
+        title: "",
         text: `${nextBridge.requiredPhaseLabel} phase ready! Press Space or Tap Span ${spanNum} to unlock it.`,
       };
     }
 
+    advanceTutorial() {
+      if (this.state.level !== 1 || this.state.tutorialCompleted) return;
+      if (this.state.tutorialStep + 1 < LEVEL1_TUTORIAL_STEPS.length) {
+        this.state.tutorialStep += 1;
+      } else {
+        this.state.tutorialCompleted = true;
+      }
+      this.updateObjectiveUI(this.getActiveLevelConfig());
+    }
+
+    skipTutorial() {
+      if (this.state.level !== 1 || this.state.tutorialCompleted) return;
+      this.state.tutorialCompleted = true;
+      this.updateObjectiveUI(this.getActiveLevelConfig());
+    }
+
     updateObjectiveUI(levelCfg) {
       if (!this.objectiveBannerEl) return;
-      const isPlaying = this.state.screen === "playing";
-      this.objectiveBannerEl.hidden = !isPlaying;
-      if (!isPlaying) return;
+      const shouldHideOnL1 =
+        levelCfg.id === 1 && (this.state.tutorialCompleted || this.state.levelCompleted);
+      const visible = this.state.screen === "playing" && !shouldHideOnL1;
+      this.objectiveBannerEl.hidden = !visible;
+      if (!visible) return;
 
       const info = this.getObjectiveInfo(levelCfg);
       this.objectiveBannerEl.dataset.tone = info.tone;
@@ -1570,8 +1617,33 @@
       if (this.objStepPillEl) {
         this.objStepPillEl.textContent = info.stepLabel;
       }
+      if (this.objTitleEl) {
+        this.objTitleEl.hidden = !info.title;
+        this.objTitleEl.textContent = info.title || "";
+      }
       if (this.objTextEl) {
         this.objTextEl.textContent = info.text;
+      }
+      if (this.tutorialControlsEl) {
+        this.tutorialControlsEl.hidden = !info.isTutorial;
+      }
+      if (info.isTutorial) {
+        if (this.tutorialNextBtnEl) {
+          this.tutorialNextBtnEl.textContent = info.cta || "Continue →";
+        }
+        if (this.tutorialDotsEl) {
+          this.tutorialDotsEl.replaceChildren();
+          for (let i = 0; i < info.totalSteps; i++) {
+            const dot = document.createElement("span");
+            dot.className =
+              i < info.stepIndex
+                ? "tutorial-dot is-done"
+                : i === info.stepIndex
+                  ? "tutorial-dot is-current"
+                  : "tutorial-dot";
+            this.tutorialDotsEl.appendChild(dot);
+          }
+        }
       }
     }
 
@@ -1649,6 +1721,8 @@
       this.state.level = targetLevel.id;
       this.state.levelName = targetLevel.name;
       this.state.levelCompleted = false;
+      this.state.tutorialStep = 0;
+      this.state.tutorialCompleted = targetLevel.id !== 1;
       this.state.hasMoved = false;
       this.state.hasRotated = false;
       this.state.score = 0;
@@ -1683,7 +1757,7 @@
 
       if (targetLevel.id === 1) {
         this.showStatusBanner(
-          "Level 1: Zen Garden — Align polariscope to 045° & unlock the bridge during Cyan phase!",
+          "Welcome to Level 1: Zen Garden! Follow the step-by-step guide or explore freely.",
           "info",
           4.2
         );
@@ -1788,6 +1862,18 @@
       }
       if (replayLevelBtn) replayLevelBtn.addEventListener("click", () => this.startLevel(this.state.level));
       if (completeMenuBtn) completeMenuBtn.addEventListener("click", () => this.openMenu());
+      if (this.tutorialNextBtnEl) {
+        this.tutorialNextBtnEl.addEventListener("click", () => {
+          this.advanceTutorial();
+          if (this.tutorialNextBtnEl.blur) this.tutorialNextBtnEl.blur();
+        });
+      }
+      if (this.tutorialSkipBtnEl) {
+        this.tutorialSkipBtnEl.addEventListener("click", () => {
+          this.skipTutorial();
+          if (this.tutorialSkipBtnEl.blur) this.tutorialSkipBtnEl.blur();
+        });
+      }
 
       if (this.modalEl) {
         this.modalEl.addEventListener("click", (e) => {

@@ -84,15 +84,23 @@
     <main class="canvas-stage">
       <canvas id="game-canvas" aria-label="Bonsai Polariscope miniature garden canvas"></canvas>
 
-      <!-- In-game Level Label & Objective Progress Banner -->
+      <!-- In-game Level Label & Guided Tutorial / Objective Banner -->
       <aside id="level-objective-banner" class="objective-banner" aria-live="polite" hidden>
         <div class="objective-head">
           <span id="obj-level-badge" class="objective-badge">Level 1 · Zen Garden</span>
-          <span id="obj-step-pill" class="objective-step-pill">Step 1 / 4</span>
+          <span id="obj-step-pill" class="objective-step-pill">Step 1 / 5</span>
         </div>
+        <strong id="obj-title" class="objective-title" hidden>Welcome to Zen Garden</strong>
         <p id="obj-text" class="objective-text">
           Move near the crystal bridge and rotate your polariscope toward 045° to reveal hidden stress lines.
         </p>
+        <div id="tutorial-controls" class="objective-actions" hidden>
+          <div id="tutorial-dots" class="tutorial-dots" aria-hidden="true"></div>
+          <div class="tutorial-btn-group">
+            <button id="btn-tutorial-skip" class="tutorial-btn-skip" type="button">Skip</button>
+            <button id="btn-tutorial-next" class="tutorial-btn-next" type="button">Continue →</button>
+          </div>
+        </div>
       </aside>
 
       <!-- Main Menu Screen (over live miniature bonsai garden background) -->

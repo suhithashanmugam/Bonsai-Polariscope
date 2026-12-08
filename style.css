@@ -965,28 +965,33 @@ body {
   width: 100%;
 }
 
-/* In-game Level Label & Guided Objective Banner */
+/* In-game Level Label & Guided Tutorial / Objective Banner */
 .objective-banner {
   position: absolute;
   top: 12px;
   left: 14px;
   z-index: 6;
-  max-width: min(470px, calc(100% - 28px));
-  padding: 9px 13px;
+  max-width: min(460px, calc(100% - 28px));
+  padding: 10px 14px;
   border-radius: 12px;
-  background: rgba(15, 29, 22, 0.84);
-  border: 1px solid rgba(107, 196, 166, 0.42);
-  box-shadow: 0 10px 24px rgba(5, 12, 9, 0.45);
+  background: rgba(15, 29, 22, 0.88);
+  border: 1px solid rgba(107, 196, 166, 0.45);
+  box-shadow: 0 10px 24px rgba(5, 12, 9, 0.48);
   backdrop-filter: blur(6px);
-  pointer-events: none;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .objective-banner[hidden] {
   display: none;
+}
+
+.objective-banner[data-tone="tutorial"] {
+  border-color: rgba(223, 176, 109, 0.58);
+  box-shadow: 0 0 18px rgba(223, 176, 109, 0.16), 0 10px 24px rgba(5, 12, 9, 0.48);
 }
 
 .objective-banner[data-tone="ready"] {
@@ -1026,10 +1031,107 @@ body {
   white-space: nowrap;
 }
 
+.objective-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-washi);
+  line-height: 1.25;
+}
+
+.objective-title[hidden] {
+  display: none;
+}
+
 .objective-text {
   font-size: 0.78rem;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--text-washi);
+  opacity: 0.94;
+}
+
+.objective-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 3px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(185, 200, 180, 0.16);
+}
+
+.objective-actions[hidden] {
+  display: none;
+}
+
+.tutorial-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tutorial-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(185, 200, 180, 0.25);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.tutorial-dot.is-done {
+  background: rgba(107, 196, 166, 0.7);
+}
+
+.tutorial-dot.is-current {
+  background: var(--accent-amber);
+  transform: scale(1.25);
+  box-shadow: 0 0 8px rgba(223, 176, 109, 0.55);
+}
+
+.tutorial-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tutorial-btn-skip,
+.tutorial-btn-next {
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.tutorial-btn-skip {
+  padding: 4px 9px;
+  background: transparent;
+  color: var(--text-sage);
+  border: 1px solid rgba(185, 200, 180, 0.25);
+}
+
+.tutorial-btn-skip:hover {
+  color: var(--text-washi);
+  border-color: rgba(185, 200, 180, 0.5);
+  background: rgba(244, 239, 228, 0.08);
+}
+
+.tutorial-btn-next {
+  padding: 4px 12px;
+  background: linear-gradient(135deg, var(--accent-jade), #4f9e85);
+  color: #0e1e17;
+  border: 1px solid rgba(184, 251, 216, 0.5);
+}
+
+.tutorial-btn-next:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(107, 196, 166, 0.3);
+}
+
+.tutorial-btn-skip:focus-visible,
+.tutorial-btn-next:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
 }
 
 /* Level Complete Modal */
