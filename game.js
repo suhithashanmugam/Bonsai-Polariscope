@@ -1260,6 +1260,7 @@
   class GardenAudioEngine {
     constructor() {
       this.enabled = true;
+      this.paused = false;
       this.ctx = null;
       this.masterGain = null;
       this.compressor = null;
@@ -1284,7 +1285,7 @@
           this.compressor.release.setValueAtTime(0.18, this.ctx.currentTime);
 
           this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.setValueAtTime(this.enabled ? 0.42 : 0, this.ctx.currentTime);
+          this.masterGain.gain.setValueAtTime(this.enabled && !this.paused ? 0.42 : 0, this.ctx.currentTime);
           this.masterGain.connect(this.compressor);
           this.compressor.connect(this.ctx.destination);
         } catch {
@@ -1322,7 +1323,23 @@
       if (ctx && this.masterGain) {
         const now = ctx.currentTime;
         this.masterGain.gain.cancelScheduledValues(now);
-        this.masterGain.gain.setTargetAtTime(0.42, now, 0.05);
+        this.masterGain.gain.setTargetAtTime(this.paused ? 0 : 0.42, now, 0.05);
+        if (!this.paused) {
+          this.startAmbience();
+        }
+      }
+    }
+
+    setPaused(paused) {
+      this.paused = Boolean(paused);
+      if (this.ctx && this.masterGain) {
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.enabled && !this.paused ? 0.42 : 0, now, 0.04);
+      }
+      if (this.paused) {
+        this.stopAmbience();
+      } else if (this.enabled && this.ctx) {
         this.startAmbience();
       }
     }
@@ -1558,6 +1575,11 @@
       this.completeNodesEl = document.getElementById("complete-nodes");
       this.nextLevelBtnEl = document.getElementById("btn-next-level");
       this.nextLevelLabelEl = document.getElementById("next-level-label");
+      this.pauseOverlayEl = document.getElementById("pause-menu-overlay");
+      this.pauseLevelKickerEl = document.getElementById("pause-level-kicker");
+      this.pauseScoreEl = document.getElementById("pause-score");
+      this.pauseProgressEl = document.getElementById("pause-progress");
+      this.pauseBridgesEl = document.getElementById("pause-bridges");
 
       // Initial foundation & stress-line state across all 5 levels
       const initialBridgeCount = LEVELS[0].bridgeConfigs.length;
@@ -1584,6 +1606,7 @@
         alignmentState: "idle",
         levelCompleted: false,
         completionShown: false,
+        paused: false,
         tutorialStep: 0,
         tutorialCompleted: false,
         hasMoved: false,
@@ -1627,6 +1650,7 @@
       this.keysDown = new Set();
       this.modeBtnEl = document.getElementById("btn-control-mode");
       this.soundBtnEl = document.getElementById("btn-sound-toggle");
+      this.pauseBtnEl = document.getElementById("btn-pause-game");
 
       // Canopy-pruning dual-filter polariscope visual & smooth rotation state
       this.polariscope = {
@@ -2211,7 +2235,7 @@
     }
 
     advanceTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted) return;
+      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused) return;
       if (this.state.tutorialStep + 1 < LEVEL1_TUTORIAL_STEPS.length) {
         this.state.tutorialStep += 1;
       } else {
@@ -2221,7 +2245,7 @@
     }
 
     skipTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted) return;
+      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused) return;
       this.state.tutorialCompleted = true;
       this.syncProgressAndHUD();
     }
@@ -2300,11 +2324,66 @@
     }
 
     toggleControlMode() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted) return;
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
       this.state.controlMode = this.state.controlMode === "filter" ? "walk" : "filter";
       this.keysDown.clear();
       this.updateModeUI();
       this.syncProgressAndHUD();
+    }
+
+    updatePauseUI() {
+      if (this.pauseBtnEl) {
+        const showBtn = this.state.screen === "playing" && !this.state.levelCompleted;
+        this.pauseBtnEl.hidden = !showBtn;
+        this.pauseBtnEl.classList.toggle("is-paused", Boolean(this.state.paused));
+        this.pauseBtnEl.setAttribute("aria-pressed", String(Boolean(this.state.paused)));
+      }
+      if (this.pauseOverlayEl) {
+        this.pauseOverlayEl.hidden = !this.state.paused;
+      }
+    }
+
+    pauseGame() {
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
+      this.state.paused = true;
+      this.keysDown.clear();
+      this.polariscope.isDraggingRotation = false;
+      this.polariscope.dragNode = null;
+      this.polariscope.dragBridge = null;
+      this.polariscope.dragStartLogical = null;
+
+      const levelCfg = this.getActiveLevelConfig();
+      if (this.pauseLevelKickerEl) {
+        this.pauseLevelKickerEl.textContent = `Level ${String(levelCfg.id).padStart(2, "0")} · ${levelCfg.name}`;
+      }
+      if (this.pauseScoreEl) {
+        this.pauseScoreEl.textContent = String(this.state.score).padStart(4, "0");
+      }
+      if (this.pauseProgressEl) {
+        this.pauseProgressEl.textContent = `${Math.round(this.state.progress)}%`;
+      }
+      if (this.pauseBridgesEl) {
+        this.pauseBridgesEl.textContent = `${this.state.activatedBridges} / ${this.state.totalBridges}`;
+      }
+
+      this.audio.setPaused(true);
+      this.updatePauseUI();
+    }
+
+    resumeGame() {
+      if (!this.state.paused) return;
+      this.state.paused = false;
+      this.keysDown.clear();
+      this.audio.setPaused(false);
+      this.updatePauseUI();
+    }
+
+    togglePause() {
+      if (this.state.paused) {
+        this.resumeGame();
+      } else {
+        this.pauseGame();
+      }
     }
 
     updateModeUI() {
@@ -2390,6 +2469,8 @@
       this.state.levelName = targetLevel.name;
       this.state.levelCompleted = false;
       this.state.completionShown = false;
+      this.state.paused = false;
+      this.audio.setPaused(false);
       this.state.tutorialStep = 0;
       this.state.tutorialCompleted = targetLevel.id !== 1;
       this.state.hasMoved = false;
@@ -2442,6 +2523,7 @@
       }
 
       this.updateModeUI();
+      this.updatePauseUI();
       this.syncProgressAndHUD();
       this.resize();
     }
@@ -2468,6 +2550,9 @@
 
       this.state.levelCompleted = true;
       this.state.completionShown = true;
+      this.state.paused = false;
+      this.audio.setPaused(false);
+      this.updatePauseUI();
       this.state.score += 250;
       if (levelCfg.id >= LEVELS.length) {
         this.audio.playGameVictory();
@@ -2543,9 +2628,12 @@
       this.state.screen = "menu";
       this.state.levelCompleted = false;
       this.state.completionShown = false;
+      this.state.paused = false;
+      this.audio.setPaused(false);
       this.polariscope.isDraggingRotation = false;
       this.keysDown.clear();
       this.closeHowToPlay();
+      this.updatePauseUI();
       if (this.completeOverlayEl) this.completeOverlayEl.hidden = true;
       if (this.objectiveBannerEl) this.objectiveBannerEl.hidden = true;
       if (this.hudObjectiveBarEl) this.hudObjectiveBarEl.hidden = true;
@@ -2572,6 +2660,9 @@
       const confirmModalBtn = document.getElementById("btn-modal-confirm");
       const replayLevelBtn = document.getElementById("btn-replay-level");
       const completeMenuBtn = document.getElementById("btn-complete-menu");
+      const pauseResumeBtn = document.getElementById("btn-pause-resume");
+      const pauseRestartBtn = document.getElementById("btn-pause-restart");
+      const pauseMenuBtn = document.getElementById("btn-pause-menu");
 
       if (startBtn) startBtn.addEventListener("click", () => { this.audio.unlock(); this.startLevel(1); });
       if (howToBtn) howToBtn.addEventListener("click", () => { this.audio.unlock(); this.openHowToPlay(); });
@@ -2582,6 +2673,20 @@
           if (this.soundBtnEl.blur) this.soundBtnEl.blur();
         });
       }
+      if (this.pauseBtnEl) {
+        this.pauseBtnEl.addEventListener("click", () => {
+          this.togglePause();
+          if (this.pauseBtnEl.blur) this.pauseBtnEl.blur();
+        });
+      }
+      if (pauseResumeBtn) {
+        pauseResumeBtn.addEventListener("click", () => {
+          this.resumeGame();
+          if (pauseResumeBtn.blur) pauseResumeBtn.blur();
+        });
+      }
+      if (pauseRestartBtn) pauseRestartBtn.addEventListener("click", () => this.startLevel(this.state.level));
+      if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", () => this.openMenu());
       if (backMenuBtn) backMenuBtn.addEventListener("click", () => this.openMenu());
       if (closeModalBtn) closeModalBtn.addEventListener("click", () => this.closeHowToPlay());
       if (confirmModalBtn) confirmModalBtn.addEventListener("click", () => this.closeHowToPlay());
@@ -2622,6 +2727,17 @@
           const key = e.key.toLowerCase();
           if (this.state.levelCompleted) {
             if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+              e.preventDefault();
+            }
+            return;
+          }
+          if ((key === "p" || key === "escape") && !e.repeat) {
+            e.preventDefault();
+            this.togglePause();
+            return;
+          }
+          if (this.state.paused) {
+            if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "tab"].includes(key)) {
               e.preventDefault();
             }
             return;
@@ -2675,7 +2791,7 @@
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
-        if (this.state.screen !== "playing" || this.state.levelCompleted) return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
 
         for (const node of this.nodeStates) {
@@ -2710,7 +2826,7 @@
 
       this.canvas.addEventListener("pointerdown", (e) => {
         this.audio.unlock();
-        if (this.state.screen !== "playing" || this.state.levelCompleted) return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
         const clickedNode = this.findNodeAtPoint(lx, ly);
         const clickedBridge = this.findBridgeAtPoint(lx, ly);
@@ -2754,7 +2870,7 @@
       });
 
       const endRotationDrag = (e) => {
-        if (this.state.levelCompleted) {
+        if (this.state.levelCompleted || this.state.paused) {
           this.polariscope.isDraggingRotation = false;
           this.polariscope.dragNode = null;
           this.polariscope.dragBridge = null;
@@ -2792,7 +2908,7 @@
       this.canvas.addEventListener(
         "wheel",
         (e) => {
-          if (this.state.screen !== "playing" || this.state.levelCompleted) return;
+          if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
           e.preventDefault();
           const rotTarget = this.getActiveRotationTarget(true);
           if (rotTarget.kind === "node") {
@@ -2844,7 +2960,7 @@
     }
 
     getFilterRotationInput() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted) return 0;
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return 0;
 
       // Q / E always rotate filters; A / D & Left / Right rotate in "filter" mode (default)
       let ccw = this.keysDown.has("q");
@@ -2859,7 +2975,7 @@
     }
 
     getPlayerInputAxes() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted) {
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) {
         return { x: 0, y: 0 };
       }
       // Prevent rotation keys (A/D & Left/Right) from moving player while in Filter mode
@@ -2872,6 +2988,9 @@
     }
 
     update(dt) {
+      if (this.state.screen === "playing" && this.state.paused) {
+        return;
+      }
       this.state.time += dt;
       this.particles.update(dt);
 

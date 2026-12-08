@@ -92,6 +92,10 @@
             aria-label="Toggle garden ambience and sound effects on or off">
             Sound: ON
           </button>
+          <button id="btn-pause-game" class="hud-pause-btn" type="button" aria-pressed="false"
+            aria-label="Pause or resume game (P or Escape)" hidden>
+            Pause
+          </button>
           <button id="btn-back-menu" class="hud-menu-btn" type="button" aria-label="Return to main menu">
             Menu
           </button>
@@ -232,6 +236,48 @@
 
           <div class="modal-footer">
             <button id="btn-modal-confirm" class="btn-primary modal-action-btn" type="button">Return to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Menu Overlay -->
+      <div id="pause-menu-overlay" class="modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="pause-menu-heading" hidden>
+        <div class="modal-card pause-menu-card">
+          <div class="modal-header">
+            <div>
+              <span id="pause-level-kicker" class="modal-kicker">Level 01 · Zen Garden</span>
+              <h2 id="pause-menu-heading" class="modal-title">Game Paused</h2>
+            </div>
+            <span class="pause-emblem" aria-hidden="true">❚❚</span>
+          </div>
+
+          <p class="pause-summary">
+            Your garden progress, score, polariscope alignment, and barrier timing are safely preserved while paused.
+          </p>
+
+          <div class="pause-snapshot">
+            <div class="complete-stat">
+              <span class="hud-label">Score</span>
+              <strong id="pause-score" class="hud-value">0000</strong>
+            </div>
+            <div class="complete-stat">
+              <span class="hud-label">Progress</span>
+              <strong id="pause-progress" class="hud-value">0%</strong>
+            </div>
+            <div class="complete-stat">
+              <span class="hud-label">Bridges</span>
+              <strong id="pause-bridges" class="hud-value">0 / 1</strong>
+            </div>
+          </div>
+
+          <div class="pause-actions">
+            <button id="btn-pause-resume" class="btn-primary" type="button">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span>Resume</span>
+            </button>
+            <button id="btn-pause-restart" class="btn-secondary" type="button">Restart Level</button>
+            <button id="btn-pause-menu" class="btn-secondary" type="button">Main Menu</button>
           </div>
         </div>
       </div>
