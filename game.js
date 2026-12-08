@@ -183,12 +183,79 @@
     { id: "t4", x: 995, y: 315, width: 225, height: 340, mossArch: 9 },
   ];
 
-  // Transparent crystal bridges spanning terrace gaps (stress lines configured per level)
+  // Transparent glass bridges with distinct shapes & layouts across terraces
   const BRIDGES = [
-    { id: "b1", x1: 312, y1: 474, x2: 394, y2: 426, thickness: 14 },
-    { id: "b2", x1: 612, y1: 424, x2: 698, y2: 372, thickness: 14 },
-    { id: "b3", x1: 926, y1: 369, x2: 1004, y2: 322, thickness: 14 },
+    {
+      id: "b1",
+      shape: "arched",
+      x1: 312,
+      y1: 474,
+      x2: 394,
+      y2: 426,
+      thickness: 16,
+      archOffset: -12,
+    },
+    {
+      id: "b2",
+      shape: "scurve",
+      x1: 612,
+      y1: 424,
+      x2: 698,
+      y2: 372,
+      thickness: 17,
+      curveOffset: 8,
+    },
+    {
+      id: "b3",
+      shape: "faceted",
+      x1: 926,
+      y1: 369,
+      x2: 1004,
+      y2: 322,
+      thickness: 16,
+      archOffset: -9,
+    },
   ];
+
+  /**
+   * Shared bridge geometry sampler used by rendering, stress-line placement,
+   * click hit-testing, and collision detection (zero duplicate bridge math).
+   */
+  function sampleBridgeCenterline(bridge, t) {
+    const clampedT = Math.max(0, Math.min(1, t));
+    const baseX = bridge.x1 + (bridge.x2 - bridge.x1) * clampedT;
+    const baseY = bridge.y1 + (bridge.y2 - bridge.y1) * clampedT;
+    let offsetY = 0;
+    let halfWidth = bridge.thickness * 0.5;
+
+    if (bridge.shape === "arched") {
+      offsetY = Math.sin(Math.PI * clampedT) * (bridge.archOffset || -12);
+    } else if (bridge.shape === "scurve") {
+      offsetY = Math.sin(Math.PI * 2 * clampedT) * (bridge.curveOffset || 8);
+      // Graceful flared ends with slender central waist
+      halfWidth += Math.cos(Math.PI * 2 * clampedT) * 1.8;
+    } else if (bridge.shape === "faceted") {
+      offsetY = Math.min(1, Math.sin(Math.PI * clampedT) * 1.4) * (bridge.archOffset || -9);
+      // Subtle diamond prism widening at mid-span
+      halfWidth += Math.sin(Math.PI * clampedT) * 2.2;
+    }
+
+    return { x: baseX, y: baseY + offsetY, halfWidth };
+  }
+
+  function findNearestPointOnBridge(bridge, px, py) {
+    let best = { t: 0, x: bridge.x1, y: bridge.y1, dist: Infinity, halfWidth: bridge.thickness * 0.5 };
+    const steps = 18;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const pt = sampleBridgeCenterline(bridge, t);
+      const d = Math.hypot(px - pt.x, py - pt.y);
+      if (d < best.dist) {
+        best = { t, x: pt.x, y: pt.y, dist: d, halfWidth: pt.halfWidth };
+      }
+    }
+    return best;
+  }
 
   // Multiple bonsai trees with natural asymmetric silhouettes across terraces
   const BONSAI_TREES = [
@@ -409,16 +476,9 @@
       }
       for (const b of this.bridgeStates) {
         if (!b.activated) continue;
-        const dx = b.x2 - b.x1;
-        const dy = b.y2 - b.y1;
-        const lenSq = dx * dx + dy * dy;
-        const t = ((x - b.x1) * dx + (y - b.y1) * dy) / lenSq;
-        if (t >= -0.06 && t <= 1.06) {
-          const px = b.x1 + t * dx;
-          const py = b.y1 + t * dy;
-          if (Math.hypot(x - px, y - py) <= 9.5) {
-            return true;
-          }
+        const hit = findNearestPointOnBridge(b, x, y);
+        if (hit.dist <= hit.halfWidth + 2) {
+          return true;
         }
       }
       return false;
@@ -442,17 +502,11 @@
 
       for (const b of this.bridgeStates) {
         if (!b.activated) continue;
-        const dx = b.x2 - b.x1;
-        const dy = b.y2 - b.y1;
-        const lenSq = dx * dx + dy * dy;
-        const t = Math.max(0, Math.min(1, ((x - b.x1) * dx + (y - b.y1) * dy) / lenSq));
-        const cx = b.x1 + t * dx;
-        const cy = b.y1 + t * dy;
-        const d = Math.hypot(x - cx, y - cy);
-        if (d < bestDist) {
-          bestDist = d;
-          bestX = cx;
-          bestY = cy;
+        const hit = findNearestPointOnBridge(b, x, y);
+        if (hit.dist < bestDist) {
+          bestDist = hit.dist;
+          bestX = hit.x;
+          bestY = hit.y;
         }
       }
 
@@ -1078,23 +1132,24 @@
     createBridgeStates(levelConfig) {
       return BRIDGES.map((bridge, index) => {
         const cfg = levelConfig.bridgeConfigs[index] || levelConfig.bridgeConfigs[0];
-        const dx = bridge.x2 - bridge.x1;
-        const dy = bridge.y2 - bridge.y1;
 
         return {
           ...bridge,
           index,
           optimalDeg: cfg.optimalDeg,
           optimalAngle: (cfg.optimalDeg * Math.PI) / 180,
-          stressLines: cfg.stressRatios.map((ratio, lineIdx) => ({
-            ratio,
-            wx: bridge.x1 + dx * ratio,
-            wy: bridge.y1 + dy * ratio,
-            revealed: false,
-            highlighted: false,
-            glow: 0,
-            pulsePhase: lineIdx * 1.15,
-          })),
+          stressLines: cfg.stressRatios.map((ratio, lineIdx) => {
+            const pt = sampleBridgeCenterline(bridge, ratio);
+            return {
+              ratio,
+              wx: pt.x,
+              wy: pt.y,
+              revealed: false,
+              highlighted: false,
+              glow: 0,
+              pulsePhase: lineIdx * 1.15,
+            };
+          }),
           isInspected: false,
           isAligned: false,
           angularErrorDeg: 90,
@@ -1139,16 +1194,9 @@
 
     findBridgeAtPoint(lx, ly) {
       for (const b of this.bridgeStates) {
-        const dx = b.x2 - b.x1;
-        const dy = b.y2 - b.y1;
-        const lenSq = dx * dx + dy * dy;
-        const t = ((lx - b.x1) * dx + (ly - b.y1) * dy) / lenSq;
-        if (t >= -0.08 && t <= 1.08) {
-          const px = b.x1 + t * dx;
-          const py = b.y1 + t * dy;
-          if (Math.hypot(lx - px, ly - py) <= 22) {
-            return b;
-          }
+        const hit = findNearestPointOnBridge(b, lx, ly);
+        if (hit.dist <= hit.halfWidth + 14) {
+          return b;
         }
       }
       return null;
@@ -2115,12 +2163,44 @@
       ctx.restore();
     }
 
+    traceBridgePath(ctx, bridge, shiftY = 0) {
+      const steps = 16;
+      const topPts = [];
+      const botPts = [];
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const pt = sampleBridgeCenterline(bridge, t);
+        const nextPt = sampleBridgeCenterline(bridge, Math.min(1, t + 0.04));
+        const prevPt = sampleBridgeCenterline(bridge, Math.max(0, t - 0.04));
+        const tx = nextPt.x - prevPt.x;
+        const ty = nextPt.y - prevPt.y;
+        const tLen = Math.hypot(tx, ty) || 1;
+        const nx = -ty / tLen;
+        const ny = tx / tLen;
+
+        topPts.push({ x: pt.x + nx * pt.halfWidth, y: pt.y + ny * pt.halfWidth + shiftY });
+        botPts.push({ x: pt.x - nx * pt.halfWidth, y: pt.y - ny * pt.halfWidth + shiftY });
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(topPts[0].x, topPts[0].y);
+      for (let i = 1; i < topPts.length; i++) {
+        ctx.lineTo(topPts[i].x, topPts[i].y);
+      }
+      for (let i = botPts.length - 1; i >= 0; i--) {
+        ctx.lineTo(botPts[i].x, botPts[i].y);
+      }
+      ctx.closePath();
+    }
+
     drawCrystalBridge(ctx, bridge, insideLens) {
       const {
         x1,
         y1,
         x2,
         y2,
+        shape,
         thickness,
         stressLines,
         isAligned,
@@ -2129,121 +2209,210 @@
         activateAnim,
         rejectFeedback,
       } = bridge;
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const len = Math.hypot(dx, dy);
-      const angle = Math.atan2(dy, dx);
       const t = this.state.time;
+      const midPt = sampleBridgeCenterline(bridge, 0.5);
 
       ctx.save();
-      ctx.translate(x1, y1);
-      ctx.rotate(angle);
 
-      // Transparent crystal bridge body (evolves visually from dormant -> ready -> activated)
-      if (rejectFeedback > 0.05) {
-        ctx.fillStyle = `rgba(232, 110, 106, ${0.28 + rejectFeedback * 0.25})`;
-        ctx.strokeStyle = `rgba(245, 160, 152, ${0.65 + rejectFeedback * 0.35})`;
-      } else if (activated) {
-        ctx.fillStyle = "rgba(122, 232, 198, 0.36)";
-        ctx.strokeStyle = "rgba(223, 248, 224, 0.92)";
-      } else if (allHighlighted) {
-        const readyPulse = 0.55 + Math.sin(t * 4.5) * 0.25;
-        ctx.fillStyle = `rgba(107, 228, 168, ${0.22 + readyPulse * 0.14})`;
-        ctx.strokeStyle = `rgba(165, 245, 200, ${0.7 + readyPulse * 0.25})`;
-      } else {
-        ctx.fillStyle = insideLens ? "rgba(176, 240, 232, 0.34)" : PALETTE.bridgeGlass;
-        ctx.strokeStyle = insideLens ? "rgba(218, 255, 248, 0.85)" : PALETTE.bridgeEdge;
+      // 1. Soft cast reflection shimmer floating on the pond surface beneath the glass span
+      if (!insideLens) {
+        const reflectGrad = ctx.createRadialGradient(midPt.x, midPt.y + 34, 4, midPt.x, midPt.y + 34, 62);
+        const reflectAlpha = activated ? 0.24 : allHighlighted ? 0.18 : 0.1;
+        reflectGrad.addColorStop(0, `rgba(130, 232, 220, ${reflectAlpha})`);
+        reflectGrad.addColorStop(1, "rgba(130, 232, 220, 0)");
+        ctx.fillStyle = reflectGrad;
+        ctx.beginPath();
+        ctx.ellipse(midPt.x + Math.sin(t * 1.4) * 3, midPt.y + 34, 58, 12, -0.35, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.lineWidth = activated || allHighlighted ? 2 : 1.5;
 
-      ctx.beginPath();
-      ctx.roundRect(0, -thickness * 0.5, len, thickness, 4);
+      // 2. 3D glass slab side thickness bevel (clearly distinct from flat terrace stone paths)
+      this.traceBridgePath(ctx, bridge, 4.5);
+      ctx.fillStyle = activated
+        ? "rgba(68, 178, 152, 0.42)"
+        : rejectFeedback > 0.05
+          ? `rgba(196, 86, 82, ${0.32 + rejectFeedback * 0.25})`
+          : "rgba(56, 128, 146, 0.34)";
       ctx.fill();
-      ctx.stroke();
+
+      // 3. Main translucent glass bridge deck with multi-stop refractive gradient
+      this.traceBridgePath(ctx, bridge, 0);
+      const glassGrad = ctx.createLinearGradient(x1, y1 - 12, x2, y2 + 12);
+      if (rejectFeedback > 0.05) {
+        glassGrad.addColorStop(0, `rgba(242, 126, 120, ${0.34 + rejectFeedback * 0.22})`);
+        glassGrad.addColorStop(1, `rgba(218, 92, 88, ${0.24 + rejectFeedback * 0.2})`);
+      } else if (activated) {
+        glassGrad.addColorStop(0, "rgba(168, 250, 224, 0.42)");
+        glassGrad.addColorStop(0.5, "rgba(107, 228, 188, 0.24)");
+        glassGrad.addColorStop(1, "rgba(232, 245, 198, 0.42)");
+      } else if (allHighlighted) {
+        const pulse = 0.55 + Math.sin(t * 4.5) * 0.25;
+        glassGrad.addColorStop(0, `rgba(155, 248, 212, ${0.28 + pulse * 0.12})`);
+        glassGrad.addColorStop(0.5, "rgba(104, 212, 194, 0.16)");
+        glassGrad.addColorStop(1, `rgba(198, 250, 220, ${0.28 + pulse * 0.12})`);
+      } else {
+        const baseA = insideLens ? 0.34 : 0.25;
+        glassGrad.addColorStop(0, `rgba(208, 248, 255, ${baseA})`);
+        glassGrad.addColorStop(0.5, `rgba(124, 206, 224, ${baseA * 0.52})`);
+        glassGrad.addColorStop(1, `rgba(222, 246, 255, ${baseA})`);
+      }
+      ctx.fillStyle = glassGrad;
+      ctx.fill();
+
+      // 4. Clipped interior: shape-specific facet lines, specular glass reflections & stress lines
+      ctx.save();
+      this.traceBridgePath(ctx, bridge, 0);
+      ctx.clip();
+
+      // Shape-specific subtle crystal ribs / prism facets
+      ctx.strokeStyle = activated ? "rgba(232, 255, 236, 0.35)" : "rgba(216, 248, 255, 0.22)";
+      ctx.lineWidth = 1;
+      if (shape === "faceted") {
+        for (const r of [0.22, 0.5, 0.78]) {
+          const p = sampleBridgeCenterline(bridge, r);
+          ctx.beginPath();
+          ctx.moveTo(p.x - 10, p.y - p.halfWidth - 2);
+          ctx.lineTo(p.x + 10, p.y + p.halfWidth + 2);
+          ctx.stroke();
+        }
+      } else if (shape === "scurve") {
+        ctx.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const p = sampleBridgeCenterline(bridge, i / 14);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+
+      // Diagonal glass specular reflection bands + gentle traveling light glint
+      const glintCycle = ((t * 0.26 + bridge.index * 0.33) % 1.4) - 0.2;
+      for (const bandT of [0.28, glintCycle]) {
+        const gp = sampleBridgeCenterline(bridge, Math.max(0, Math.min(1, bandT)));
+        const isGlint = bandT === glintCycle;
+        ctx.fillStyle = isGlint ? "rgba(255, 255, 255, 0.28)" : "rgba(255, 255, 255, 0.14)";
+        ctx.beginPath();
+        ctx.ellipse(gp.x, gp.y, isGlint ? 14 : 18, thickness * 0.9, -0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Activation wave sweep along newly stabilized span
       if (activated && activateAnim < 1) {
-        const waveX = len * activateAnim;
-        const waveGrad = ctx.createLinearGradient(waveX - 24, 0, waveX + 24, 0);
-        waveGrad.addColorStop(0, "rgba(255, 245, 185, 0)");
-        waveGrad.addColorStop(0.5, "rgba(255, 245, 185, 0.78)");
-        waveGrad.addColorStop(1, "rgba(255, 245, 185, 0)");
+        const wp = sampleBridgeCenterline(bridge, activateAnim);
+        const waveGrad = ctx.createRadialGradient(wp.x, wp.y, 2, wp.x, wp.y, 28);
+        waveGrad.addColorStop(0, "rgba(255, 248, 198, 0.88)");
+        waveGrad.addColorStop(1, "rgba(255, 248, 198, 0)");
         ctx.fillStyle = waveGrad;
-        ctx.fillRect(0, -thickness * 0.5, len, thickness);
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, 28, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Anchor brackets on both terrace ends
-      ctx.fillStyle = activated ? PALETTE.lensRim : PALETTE.bridgeMount;
-      ctx.fillRect(-3, -thickness * 0.65, 8, thickness * 1.3);
-      ctx.fillRect(len - 5, -thickness * 0.65, 8, thickness * 1.3);
-
-      // Hidden / revealed / highlighted stress lines across the crystal span
+      // Hidden / revealed / highlighted stress lines embedded inside the glass deck
       stressLines.forEach((line, idx) => {
-        const sx = len * line.ratio;
+        const lp = sampleBridgeCenterline(bridge, line.ratio);
+        const nextLp = sampleBridgeCenterline(bridge, Math.min(1, line.ratio + 0.03));
+        const prevLp = sampleBridgeCenterline(bridge, Math.max(0, line.ratio - 0.03));
+        const localAngle = Math.atan2(nextLp.y - prevLp.y, nextLp.x - prevLp.x);
         const glow = line.glow;
         const isLineAligned = line.highlighted || (insideLens && isAligned);
 
+        ctx.save();
+        ctx.translate(lp.x, lp.y);
+        ctx.rotate(localAngle);
+
         if (!insideLens && !line.highlighted && glow < 0.05) {
-          // Hidden stress line under normal light
-          ctx.strokeStyle = "rgba(215, 245, 240, 0.07)";
+          ctx.strokeStyle = "rgba(215, 245, 240, 0.08)";
           ctx.lineWidth = 0.9;
           ctx.beginPath();
-          ctx.moveTo(sx - 5, -thickness * 0.42);
-          ctx.quadraticCurveTo(sx + 2, 0, sx - 3, thickness * 0.42);
+          ctx.moveTo(-5, -lp.halfWidth * 0.82);
+          ctx.quadraticCurveTo(3, 0, -3, lp.halfWidth * 0.82);
           ctx.stroke();
-          return;
-        }
-
-        if (isLineAligned) {
-          // Smooth glowing cyan-emerald-gold highlight effect
+        } else if (isLineAligned) {
           const pulse = 0.75 + Math.sin(t * 4.2 + line.pulsePhase) * 0.25;
           const intensity = Math.max(glow, insideLens ? 0.85 : 0.7) * pulse;
           const colorIdx = idx % PALETTE.stressColors.length;
 
-          // Outer glow halo
-          ctx.strokeStyle = `rgba(107, 238, 198, ${0.38 * intensity})`;
+          ctx.strokeStyle = `rgba(107, 238, 198, ${0.42 * intensity})`;
           ctx.lineWidth = 6.2;
           ctx.beginPath();
-          ctx.moveTo(sx - 6, -thickness * 0.48);
-          ctx.quadraticCurveTo(sx + 3.5, 0, sx - 4, thickness * 0.48);
+          ctx.moveTo(-6, -lp.halfWidth * 0.9);
+          ctx.quadraticCurveTo(3.5, 0, -4, lp.halfWidth * 0.9);
           ctx.stroke();
 
-          // Luminous inner fracture core
           ctx.strokeStyle = line.highlighted ? "#b8ffe3" : PALETTE.stressColors[colorIdx];
           ctx.lineWidth = 2.4;
           ctx.stroke();
 
-          // Crisp highlight node points on top & bottom rim
           ctx.fillStyle = "#f4f7d8";
           ctx.beginPath();
-          ctx.arc(sx - 6, -thickness * 0.46, 1.8, 0, Math.PI * 2);
-          ctx.arc(sx - 4, thickness * 0.46, 1.8, 0, Math.PI * 2);
+          ctx.arc(-6, -lp.halfWidth * 0.85, 1.8, 0, Math.PI * 2);
+          ctx.arc(-4, lp.halfWidth * 0.85, 1.8, 0, Math.PI * 2);
           ctx.fill();
         } else if (insideLens || glow > 0.05) {
-          // Incorrect alignment feedback: warning amber-coral restless shimmer
           const jitter = insideLens ? Math.sin(t * 19 + idx * 2) * 1.1 : 0;
-          const alpha = insideLens ? 0.82 : glow * 0.65;
+          const alpha = insideLens ? 0.84 : glow * 0.65;
           ctx.strokeStyle = `rgba(236, 124, 114, ${alpha})`;
           ctx.lineWidth = insideLens ? 2.2 : 1.5;
           ctx.beginPath();
-          ctx.moveTo(sx - 6 + jitter, -thickness * 0.45);
-          ctx.quadraticCurveTo(sx + 3 - jitter, 0, sx - 4 + jitter, thickness * 0.45);
+          ctx.moveTo(-6 + jitter, -lp.halfWidth * 0.85);
+          ctx.quadraticCurveTo(3 - jitter, 0, -4 + jitter, lp.halfWidth * 0.85);
           ctx.stroke();
         }
+        ctx.restore();
       });
 
       ctx.restore();
 
-      // Floating prompt on ready-to-activate bridges (drawn horizontally upright)
+      // 5. Dual-pass glowing glass edges along bridge perimeter
+      this.traceBridgePath(ctx, bridge, 0);
+      if (rejectFeedback > 0.05) {
+        ctx.strokeStyle = `rgba(245, 130, 122, ${0.55 * rejectFeedback})`;
+        ctx.lineWidth = 5.5;
+        ctx.stroke();
+        ctx.strokeStyle = "#ffc2bc";
+      } else if (activated) {
+        ctx.strokeStyle = "rgba(116, 245, 196, 0.45)";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = "#e8fce2";
+      } else if (allHighlighted) {
+        const readyGlow = 0.32 + Math.sin(t * 4.5) * 0.16;
+        ctx.strokeStyle = `rgba(107, 238, 198, ${readyGlow})`;
+        ctx.lineWidth = 5.5;
+        ctx.stroke();
+        ctx.strokeStyle = "#b8fbd8";
+      } else {
+        ctx.strokeStyle = insideLens ? "rgba(130, 238, 245, 0.44)" : "rgba(142, 224, 238, 0.24)";
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+        ctx.strokeStyle = insideLens ? "rgba(226, 254, 255, 0.92)" : "rgba(208, 246, 252, 0.68)";
+      }
+      ctx.lineWidth = activated || allHighlighted ? 1.9 : 1.4;
+      ctx.stroke();
+
+      // 6. Ornate bronze & glowing crystal end stanchions anchoring bridge to terraces
+      for (const [sx, sy] of [[x1, y1], [x2, y2]]) {
+        ctx.fillStyle = PALETTE.bridgeMount;
+        ctx.fillRect(sx - 4, sy - 8, 8, 16);
+        ctx.fillStyle = activated ? "#f5dc82" : allHighlighted ? "#6be4a8" : "#6ea8b0";
+        ctx.beginPath();
+        ctx.arc(sx, sy - 8, 2.8, 0, Math.PI * 2);
+        ctx.arc(sx, sy + 8, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // 7. Floating activation prompt on ready spans
       if (!insideLens && this.state.screen === "playing" && allHighlighted && !activated) {
-        const mx = (x1 + x2) * 0.5;
-        const my = (y1 + y2) * 0.5 - 24;
+        const my = midPt.y - 24;
         ctx.save();
         ctx.fillStyle = "rgba(17, 32, 24, 0.9)";
         ctx.strokeStyle = "#6be4a8";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(mx - 54, my - 10, 108, 20, 6);
+        ctx.roundRect(midPt.x - 54, my - 10, 108, 20, 6);
         ctx.fill();
         ctx.stroke();
 
@@ -2251,7 +2420,7 @@
         ctx.font = "600 10px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("SPACE · ACTIVATE", mx, my);
+        ctx.fillText("SPACE · ACTIVATE", midPt.x, my);
         ctx.restore();
       }
     }
