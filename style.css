@@ -224,6 +224,21 @@ body {
   transition: width 0.25s ease;
 }
 
+.hud-card-angle {
+  min-width: 78px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hud-card-angle.is-rotating {
+  border-color: #4be8e0;
+  box-shadow: 0 0 12px rgba(75, 232, 224, 0.28);
+}
+
+.hud-card-angle.is-rotating .hud-value {
+  color: #b8f7ef;
+}
+
+.hud-mode-btn,
 .hud-menu-btn {
   padding: 8px 13px;
   border-radius: var(--radius-md);
@@ -233,10 +248,17 @@ body {
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 
+.hud-mode-btn.is-walk-mode {
+  border-color: var(--accent-jade);
+  color: #c9f7e8;
+}
+
+.hud-mode-btn:hover,
 .hud-menu-btn:hover {
   border-color: var(--accent-amber);
   background: rgba(54, 83, 66, 0.95);
@@ -599,6 +621,7 @@ body {
 .level-card:focus-visible,
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible,
+.hud-mode-btn:focus-visible,
 .hud-menu-btn:focus-visible,
 .modal-close-btn:focus-visible {
   outline: 2px solid var(--accent-amber);
@@ -878,14 +901,21 @@ body {
   }
 
   .hud-actions {
+    flex-wrap: wrap;
     justify-content: space-between;
   }
 
   .hud-metrics {
-    flex: 1;
+    flex: 1 1 100%;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
+  }
+
+  .hud-mode-btn,
+  .hud-menu-btn {
+    flex: 1;
+    padding: 7px 10px;
   }
 
   .hud-card,
@@ -918,6 +948,10 @@ body {
   .brand-emblem {
     width: 28px;
     height: 28px;
+  }
+
+  .hud-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .game-meta {

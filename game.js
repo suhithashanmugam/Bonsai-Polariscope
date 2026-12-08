@@ -153,7 +153,7 @@
     { id: "t4", x: 995, y: 315, width: 225, height: 340, mossArch: 9 },
   ];
 
-  // Transparent crystal bridges spanning terrace gaps
+  // Transparent crystal bridges spanning terrace gaps (optimalAngle prepares stress-line alignment)
   const BRIDGES = [
     {
       id: "b1",
@@ -162,6 +162,7 @@
       x2: 394,
       y2: 426,
       thickness: 14,
+      optimalAngle: 0.55,
       stressPattern: [0.22, 0.48, 0.74],
     },
     {
@@ -171,6 +172,7 @@
       x2: 698,
       y2: 372,
       thickness: 14,
+      optimalAngle: 1.45,
       stressPattern: [0.18, 0.39, 0.61, 0.84],
     },
     {
@@ -180,6 +182,7 @@
       x2: 1004,
       y2: 322,
       thickness: 14,
+      optimalAngle: 2.35,
       stressPattern: [0.28, 0.56, 0.8],
     },
   ];
@@ -298,14 +301,22 @@
     constructor() {
       this.levelEl = document.getElementById("hud-level");
       this.scoreEl = document.getElementById("hud-score");
+      this.angleEl = document.getElementById("hud-angle");
+      this.angleCardEl = document.getElementById("hud-angle-card");
       this.progressTextEl = document.getElementById("hud-progress-text");
       this.progressFillEl = document.getElementById("hud-progress-fill");
     }
 
-    render({ level, score, progress }) {
+    render({ level, score, progress, angleDegrees = 0, isRotating = false }) {
       const clampedProgress = Math.max(0, Math.min(100, Math.round(progress)));
       this.levelEl.textContent = String(level).padStart(2, "0");
       this.scoreEl.textContent = String(score).padStart(4, "0");
+      if (this.angleEl) {
+        this.angleEl.textContent = `${String(angleDegrees).padStart(3, "0")}°`;
+      }
+      if (this.angleCardEl) {
+        this.angleCardEl.classList.toggle("is-rotating", Boolean(isRotating));
+      }
       this.progressTextEl.textContent = `${clampedProgress}%`;
       this.progressFillEl.style.width = `${clampedProgress}%`;
     }
@@ -978,9 +989,12 @@
       // Initial foundation state (no full gameplay mechanics yet)
       this.state = {
         screen: "menu",
+        controlMode: "filter", // "filter": A/D & Left/Right rotate filters; "walk": 4-way movement
         level: 1,
         score: 0,
         progress: 0,
+        angleDegrees: Math.round((LEVELS[0].initialAngle * 180) / Math.PI),
+        isRotating: false,
         time: 0,
       };
 
@@ -994,8 +1008,9 @@
       );
       this.player = new PlayerCharacter(222, 479, this.gardenCollider);
       this.keysDown = new Set();
+      this.modeBtnEl = document.getElementById("btn-control-mode");
 
-      // Canopy-pruning dual-filter polariscope visual
+      // Canopy-pruning dual-filter polariscope visual & smooth rotation state
       this.polariscope = {
         x: 300,
         y: 425,
@@ -1004,6 +1019,10 @@
         radius: 56,
         filterOffset: 24,
         angle: LEVELS[0].initialAngle,
+        targetAngle: LEVELS[0].initialAngle,
+        holdDuration: 0,
+        isDraggingRotation: false,
+        dragLastAngle: 0,
         rotationFeedback: 0,
         pointerActive: false,
       };
@@ -1021,8 +1040,40 @@
       this.buildLevelCards();
       this.bindEvents();
       this.resize();
+      this.updateModeUI();
       this.hud.render(this.state);
       requestAnimationFrame((ts) => this.loop(ts));
+    }
+
+    getNormalizedAngleDegrees() {
+      const raw = Math.round(((this.polariscope.angle * 180) / Math.PI) % 360);
+      return ((raw % 360) + 360) % 360;
+    }
+
+    /**
+     * Polarization alignment metric (0..1) prepared for future stress-line
+     * highlighting and bridge stabilization mechanics.
+     */
+    getFilterAlignment(targetAngleRad) {
+      return Math.abs(Math.cos(this.polariscope.angle - targetAngleRad));
+    }
+
+    isPointOnPolariscope(lx, ly) {
+      const { x, y, radius, filterOffset } = this.polariscope;
+      return Math.hypot(lx - x, ly - y) <= radius + filterOffset + 12;
+    }
+
+    toggleControlMode() {
+      this.state.controlMode = this.state.controlMode === "filter" ? "walk" : "filter";
+      this.keysDown.clear();
+      this.updateModeUI();
+    }
+
+    updateModeUI() {
+      if (!this.modeBtnEl) return;
+      const isWalk = this.state.controlMode === "walk";
+      this.modeBtnEl.textContent = isWalk ? "Mode: Walk" : "Mode: Filter";
+      this.modeBtnEl.classList.toggle("is-walk-mode", isWalk);
     }
 
     getActiveLevelConfig() {
@@ -1059,8 +1110,13 @@
       this.state.score = 0;
       this.state.progress = 0;
       this.polariscope.angle = targetLevel.initialAngle;
+      this.polariscope.targetAngle = targetLevel.initialAngle;
+      this.polariscope.holdDuration = 0;
+      this.polariscope.isDraggingRotation = false;
       this.polariscope.rotationFeedback = 0;
       this.polariscope.pointerActive = false;
+      this.state.angleDegrees = this.getNormalizedAngleDegrees();
+      this.state.isRotating = false;
       this.player.x = 222;
       this.player.y = 479;
       this.polariscope.x = this.player.x + 76;
@@ -1078,12 +1134,14 @@
       if (this.menuEl) this.menuEl.hidden = true;
       if (this.shellEl) this.shellEl.classList.remove("is-menu-open");
 
+      this.updateModeUI();
       this.hud.render(this.state);
       this.resize();
     }
 
     openMenu() {
       this.state.screen = "menu";
+      this.polariscope.isDraggingRotation = false;
       this.keysDown.clear();
       this.closeHowToPlay();
       if (this.menuEl) this.menuEl.hidden = false;
@@ -1110,6 +1168,7 @@
 
       if (startBtn) startBtn.addEventListener("click", () => this.startLevel(1));
       if (howToBtn) howToBtn.addEventListener("click", () => this.openHowToPlay());
+      if (this.modeBtnEl) this.modeBtnEl.addEventListener("click", () => this.toggleControlMode());
       if (backMenuBtn) backMenuBtn.addEventListener("click", () => this.openMenu());
       if (closeModalBtn) closeModalBtn.addEventListener("click", () => this.closeHowToPlay());
       if (confirmModalBtn) confirmModalBtn.addEventListener("click", () => this.closeHowToPlay());
@@ -1127,6 +1186,11 @@
         }
         if (this.state.screen === "playing") {
           const key = e.key.toLowerCase();
+          if (key === "tab") {
+            e.preventDefault();
+            if (!e.repeat) this.toggleControlMode();
+            return;
+          }
           if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
             e.preventDefault();
           }
@@ -1140,9 +1204,10 @@
 
       window.addEventListener("blur", () => {
         this.keysDown.clear();
+        this.polariscope.isDraggingRotation = false;
       });
 
-      // Mouse/pointer interaction: polariscope preview, wheel rotation & click/tap-to-walk
+      // Mouse/pointer interaction: drag lens/right-drag or wheel to rotate; click terrace to walk
       const toLogicalPoint = (clientX, clientY) => {
         const rect = this.canvas.getBoundingClientRect();
         return {
@@ -1151,34 +1216,73 @@
         };
       };
 
-      const updatePointer = (clientX, clientY) => {
-        if (this.state.screen !== "playing") return;
-        const { x: lx, y: ly } = toLogicalPoint(clientX, clientY);
+      const updatePointerPosition = (lx, ly) => {
         this.polariscope.targetX = Math.max(90, Math.min(LOGICAL_WIDTH - 90, lx));
         this.polariscope.targetY = Math.max(90, Math.min(LOGICAL_HEIGHT - 90, ly));
         this.polariscope.pointerActive = true;
       };
 
-      this.canvas.addEventListener("pointermove", (e) => updatePointer(e.clientX, e.clientY));
+      this.canvas.addEventListener("contextmenu", (e) => {
+        if (this.state.screen === "playing") e.preventDefault();
+      });
+
+      this.canvas.addEventListener("pointermove", (e) => {
+        if (this.state.screen !== "playing") return;
+        const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
+
+        if (this.polariscope.isDraggingRotation) {
+          const curAngle = Math.atan2(ly - this.polariscope.y, lx - this.polariscope.x);
+          const delta = Math.atan2(
+            Math.sin(curAngle - this.polariscope.dragLastAngle),
+            Math.cos(curAngle - this.polariscope.dragLastAngle)
+          );
+          this.polariscope.targetAngle += delta;
+          this.polariscope.dragLastAngle = curAngle;
+          this.polariscope.rotationFeedback = 1;
+          return;
+        }
+
+        updatePointerPosition(lx, ly);
+      });
+
       this.canvas.addEventListener("pointerdown", (e) => {
         if (this.state.screen !== "playing") return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
-        updatePointer(e.clientX, e.clientY);
+
+        // Dragging on the polariscope instrument (or right-click drag) rotates filters without moving player
+        if (e.button === 2 || this.isPointOnPolariscope(lx, ly)) {
+          this.polariscope.isDraggingRotation = true;
+          this.polariscope.dragLastAngle = Math.atan2(ly - this.polariscope.y, lx - this.polariscope.x);
+          this.polariscope.pointerActive = true;
+          this.polariscope.targetX = this.polariscope.x;
+          this.polariscope.targetY = this.polariscope.y;
+          return;
+        }
+
+        updatePointerPosition(lx, ly);
         this.player.setTarget(lx, ly);
       });
+
+      const endRotationDrag = () => {
+        this.polariscope.isDraggingRotation = false;
+      };
+      window.addEventListener("pointerup", endRotationDrag);
+      window.addEventListener("pointercancel", endRotationDrag);
+
       this.canvas.addEventListener(
         "wheel",
         (e) => {
           if (this.state.screen !== "playing") return;
           e.preventDefault();
-          this.polariscope.angle =
-            (this.polariscope.angle + Math.sign(e.deltaY) * 0.18 + Math.PI * 2) % (Math.PI * 2);
+          this.polariscope.targetAngle += Math.sign(e.deltaY) * 0.14;
           this.polariscope.rotationFeedback = 1;
         },
         { passive: false }
       );
       this.canvas.addEventListener("pointerleave", () => {
-        this.polariscope.pointerActive = false;
+        if (!this.polariscope.isDraggingRotation) {
+          this.polariscope.pointerActive = false;
+        }
       });
     }
 
@@ -1213,12 +1317,29 @@
       requestAnimationFrame((ts) => this.loop(ts));
     }
 
+    getFilterRotationInput() {
+      if (this.state.screen !== "playing") return 0;
+
+      // Q / E always rotate filters; A / D & Left / Right rotate in "filter" mode (default)
+      let ccw = this.keysDown.has("q");
+      let cw = this.keysDown.has("e");
+
+      if (this.state.controlMode === "filter") {
+        ccw = ccw || this.keysDown.has("a") || this.keysDown.has("arrowleft");
+        cw = cw || this.keysDown.has("d") || this.keysDown.has("arrowright");
+      }
+
+      return (cw ? 1 : 0) - (ccw ? 1 : 0);
+    }
+
     getPlayerInputAxes() {
       if (this.state.screen !== "playing") {
         return { x: 0, y: 0 };
       }
-      const left = this.keysDown.has("a") || this.keysDown.has("arrowleft") ? 1 : 0;
-      const right = this.keysDown.has("d") || this.keysDown.has("arrowright") ? 1 : 0;
+      // Prevent rotation keys (A/D & Left/Right) from moving player while in Filter mode
+      const canMoveHorizontal = this.state.controlMode === "walk";
+      const left = canMoveHorizontal && (this.keysDown.has("a") || this.keysDown.has("arrowleft")) ? 1 : 0;
+      const right = canMoveHorizontal && (this.keysDown.has("d") || this.keysDown.has("arrowright")) ? 1 : 0;
       const up = this.keysDown.has("w") || this.keysDown.has("arrowup") ? 1 : 0;
       const down = this.keysDown.has("s") || this.keysDown.has("arrowdown") ? 1 : 0;
       return { x: right - left, y: down - up };
@@ -1229,18 +1350,46 @@
       this.particles.update(dt);
       this.player.update(dt, this.getPlayerInputAxes());
 
-      // Polariscope rotation (Q / E manual control or gentle idle drift)
-      const rotateDir =
-        this.state.screen === "playing"
-          ? (this.keysDown.has("e") ? 1 : 0) - (this.keysDown.has("q") ? 1 : 0)
-          : 0;
-      const rotSpeed = rotateDir !== 0 ? rotateDir * 2.2 : 0.35;
-      this.polariscope.angle = (this.polariscope.angle + dt * rotSpeed + Math.PI * 2) % (Math.PI * 2);
+      // Smooth & precise polariscope filter rotation
+      const rotateDir = this.getFilterRotationInput();
+      if (this.state.screen === "playing") {
+        if (rotateDir !== 0) {
+          this.polariscope.holdDuration = Math.min(0.28, this.polariscope.holdDuration + dt);
+          const ramp = this.polariscope.holdDuration / 0.28;
+          const angularSpeed = 0.95 + ramp * 1.45; // Fine precision on tap, swift sweep when held
+          this.polariscope.targetAngle += rotateDir * angularSpeed * dt;
+          this.polariscope.rotationFeedback = Math.min(1, this.polariscope.rotationFeedback + dt * 6);
+        } else {
+          this.polariscope.holdDuration = 0;
+        }
+      } else {
+        // Gentle showcase rotation on main menu background
+        this.polariscope.targetAngle += dt * 0.35;
+      }
 
-      if (rotateDir !== 0) {
+      const angleDiff = this.polariscope.targetAngle - this.polariscope.angle;
+      this.polariscope.angle += angleDiff * (1 - Math.exp(-dt * 18));
+
+      const isActivelyRotating =
+        this.state.screen === "playing" &&
+        (rotateDir !== 0 || this.polariscope.isDraggingRotation || Math.abs(angleDiff) > 0.008);
+
+      if (isActivelyRotating) {
         this.polariscope.rotationFeedback = Math.min(1, this.polariscope.rotationFeedback + dt * 5);
       } else {
-        this.polariscope.rotationFeedback = Math.max(0, this.polariscope.rotationFeedback - dt * 2.6);
+        this.polariscope.rotationFeedback = Math.max(0, this.polariscope.rotationFeedback - dt * 2.8);
+      }
+
+      // Sync HUD Filter Angle display whenever angle or active rotation state changes
+      const newDegrees = this.getNormalizedAngleDegrees();
+      const newRotatingFlag = this.polariscope.rotationFeedback > 0.06;
+      if (
+        this.state.screen === "playing" &&
+        (newDegrees !== this.state.angleDegrees || newRotatingFlag !== this.state.isRotating)
+      ) {
+        this.state.angleDegrees = newDegrees;
+        this.state.isRotating = newRotatingFlag;
+        this.hud.render(this.state);
       }
 
       // Position polariscope clearly near the player when idle, or over middle bridge on Menu
@@ -1694,16 +1843,20 @@
       ctx.fillRect(-3, -thickness * 0.65, 8, thickness * 1.3);
       ctx.fillRect(len - 5, -thickness * 0.65, 8, thickness * 1.3);
 
-      // Stress lines: barely hinted normally, vivid photoelastic fringes inside polariscope
+      // Stress lines: barely hinted normally, modulated by polarization alignment inside lens
+      const alignment = revealStress ? this.getFilterAlignment(bridge.optimalAngle) : 0;
       stressPattern.forEach((ratio, idx) => {
         const sx = len * ratio;
         if (!revealStress) {
           ctx.strokeStyle = "rgba(215, 245, 240, 0.14)";
           ctx.lineWidth = 1;
         } else {
-          const colorIdx = (idx + Math.floor(this.polariscope.angle * 2)) % PALETTE.stressColors.length;
+          const count = PALETTE.stressColors.length;
+          const step = Math.floor(this.polariscope.angle * 2);
+          const colorIdx = (((idx + step) % count) + count) % count;
           ctx.strokeStyle = PALETTE.stressColors[colorIdx];
-          ctx.lineWidth = 2.4;
+          ctx.globalAlpha = 0.42 + alignment * 0.58;
+          ctx.lineWidth = 1.6 + alignment * 1.4;
         }
 
         ctx.beginPath();
@@ -1711,6 +1864,7 @@
         ctx.quadraticCurveTo(sx + 3, 0, sx - 4, thickness * 0.45);
         ctx.stroke();
       });
+      ctx.globalAlpha = 1;
 
       ctx.restore();
     }
@@ -2170,7 +2324,7 @@
       this.drawPolariscopeHub(ctx, angle, rotationFeedback);
 
       // Compact angle badge tucked cleanly beneath the pruning handles
-      const degrees = Math.round(((angle * 180) / Math.PI) % 360);
+      const degrees = this.getNormalizedAngleDegrees();
       ctx.fillStyle = "rgba(17, 30, 23, 0.88)";
       ctx.strokeStyle =
         rotationFeedback > 0.05 ? PALETTE.lensCyan : "rgba(212, 166, 100, 0.6)";

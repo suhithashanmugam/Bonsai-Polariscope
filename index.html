@@ -36,6 +36,10 @@
             <span class="hud-label">Score</span>
             <strong id="hud-score" class="hud-value">0000</strong>
           </div>
+          <div id="hud-angle-card" class="hud-card hud-card-angle">
+            <span class="hud-label">Filter</span>
+            <strong id="hud-angle" class="hud-value">024°</strong>
+          </div>
           <div class="hud-card hud-card-progress">
             <div class="hud-progress-head">
               <span class="hud-label">Progress</span>
@@ -47,6 +51,9 @@
           </div>
         </div>
 
+        <button id="btn-control-mode" class="hud-mode-btn" type="button" aria-label="Toggle A/D and Left/Right mode between Filter Rotation and Walk">
+          Mode: Filter
+        </button>
         <button id="btn-back-menu" class="hud-menu-btn" type="button" aria-label="Return to main menu">
           Menu
         </button>
@@ -133,16 +140,14 @@
               <span class="guide-num">02</span>
               <div>
                 <h4>Rotate the Polariscope</h4>
-                <p>Use <strong>Q / E</strong> or <strong>Drag / Mouse Wheel</strong> to turn the polarizing lens and
-                  illuminate hidden photoelastic stress lines.</p>
+                <p>Use <strong>A / D</strong>, <strong>← / →</strong>, <strong>Q / E</strong>, or <strong>Drag Lens / Mouse Wheel</strong> to rotate the dual optical filters and reveal hidden photoelastic stress lines.</p>
               </div>
             </div>
             <div class="guide-step">
               <span class="guide-num">03</span>
               <div>
-                <h4>Cross Safely</h4>
-                <p>Move with <strong>A / D</strong> or <strong>← / →</strong> and step across with <strong>Space /
-                    Tap</strong> only once a span's stress pattern is aligned.</p>
+                <h4>Explore &amp; Cross Safely</h4>
+                <p>Walk across terraces using <strong>W / S / ↑ / ↓</strong>, <strong>Click / Tap</strong>, or press <strong>Tab</strong> to switch <strong>WASD / Arrows</strong> between Filter and Walk mode.</p>
               </div>
             </div>
           </div>
@@ -157,19 +162,19 @@
     <!-- Instruction Area for Future Controls -->
     <footer class="controls-hint" aria-label="Upcoming controls guide">
       <div class="hint-item">
-        <span class="key-badge">W A S D</span>
-        <span class="key-badge">Arrows</span>
-        <span class="hint-text">Move explorer (Click/Tap terrace to walk)</span>
+        <span class="key-badge">A / D</span>
+        <span class="key-badge">← / →</span>
+        <span class="key-badge">Wheel / Drag Lens</span>
+        <span class="hint-text">Rotate polariscope filters</span>
       </div>
       <div class="hint-item">
-        <span class="key-badge">Q / E</span>
-        <span class="key-badge">Drag / Wheel</span>
-        <span class="hint-text">Rotate polariscope to reveal bridge stress lines</span>
+        <span class="key-badge">W / S</span>
+        <span class="key-badge">Click / Tap</span>
+        <span class="hint-text">Move explorer</span>
       </div>
       <div class="hint-item">
-        <span class="key-badge">Space</span>
-        <span class="key-badge">Tap</span>
-        <span class="hint-text">Step across stabilized crystal spans</span>
+        <span class="key-badge">Tab</span>
+        <span class="hint-text">Switch Filter / 4-Way Walk mode</span>
       </div>
     </footer>
   </div>
