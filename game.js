@@ -181,36 +181,43 @@
       hazards: [
         {
           kind: "knot",
-          baseX: 500,
-          baseY: 423,
-          rangeX: 82,
+          pattern: "sweep",
+          baseX: 505,
+          baseY: 424,
+          rangeX: 72,
           rangeY: 7,
           speed: 1.05,
           phase: 0.2,
-          radius: 11,
-          label: "Terrace 2 Branch-Knot",
+          radius: 10.5,
+          safeSpot: { x: 408, y: 424 },
+          label: "Sweeping Briar Knot",
         },
         {
           kind: "knot",
-          baseX: 810,
+          pattern: "orbit",
+          baseX: 792,
           baseY: 368,
-          rangeX: 88,
-          rangeY: 8,
-          speed: 1.32,
+          rangeX: 66,
+          rangeY: 10,
+          speed: 1.25,
           phase: 1.8,
-          radius: 11.5,
-          label: "Terrace 3 Branch-Knot",
+          radius: 11,
+          safeSpot: { x: 712, y: 370 },
+          label: "Figure-8 Overgrowth Knot",
         },
         {
           kind: "knot",
-          baseX: 1110,
-          baseY: 318,
-          rangeX: 52,
-          rangeY: 9,
-          speed: 1.5,
+          pattern: "pulse",
+          baseX: 1106,
+          baseY: 319,
+          rangeX: 38,
+          rangeY: 8,
+          speed: 1.4,
           phase: 3.1,
-          radius: 11,
-          label: "Sanctuary Guard Knot",
+          radius: 10,
+          pulseRange: 4.5,
+          safeSpot: { x: 1018, y: 326 },
+          label: "Pulsing Thorn Knot",
         },
       ],
     },
@@ -1290,6 +1297,7 @@
       this.nodeStates = this.createNodeStates(LEVELS[0]);
       this.hazardStates = this.createHazardStates(LEVELS[0]);
       this.hazardCooldown = 0;
+      this.hazardFeedback = { timer: 0, maxTimer: 0.65, x: 0, y: 0 };
       this.statusBanner = { text: "", tone: "info", timer: 0 };
       this.lockNoticeCooldown = 0;
 
@@ -1424,12 +1432,41 @@
     createHazardStates(levelConfig) {
       return (levelConfig.hazards || []).map((cfg, index) => ({
         ...cfg,
+        pattern: cfg.pattern || "sweep",
+        baseRadius: cfg.radius || 10.5,
+        activeRadius: cfg.radius || 10.5,
+        pulseRange: cfg.pulseRange || 0,
         index,
         x: cfg.baseX,
         y: cfg.baseY,
         spin: index * 1.4,
         hitFlash: 0,
+        nearWarning: 0,
       }));
+    }
+
+    /** Shared trajectory sampler used by both hazard motion and patrol-track rendering. */
+    sampleHazardPosition(hazard, timeSec) {
+      const phaseAngle = hazard.phase + timeSec * hazard.speed;
+      if (hazard.pattern === "orbit") {
+        // Figure-8 lemniscate weave
+        return {
+          x: hazard.baseX + Math.sin(phaseAngle) * hazard.rangeX,
+          y: hazard.baseY + Math.sin(phaseAngle * 2) * hazard.rangeY,
+        };
+      }
+      if (hazard.pattern === "pulse") {
+        // Rhythmic glide paired with thorned overgrowth expansion
+        return {
+          x: hazard.baseX + Math.sin(phaseAngle * 0.85) * hazard.rangeX,
+          y: hazard.baseY + Math.cos(phaseAngle * 1.6) * hazard.rangeY,
+        };
+      }
+      // Curved bough sweep
+      return {
+        x: hazard.baseX + Math.sin(phaseAngle) * hazard.rangeX,
+        y: hazard.baseY + Math.cos(phaseAngle * 1.35) * hazard.rangeY,
+      };
     }
 
     /** Shared modular 180-degree polarization alignment helper for bridges & nodes. */
@@ -1930,6 +1967,7 @@
       this.nodeStates = this.createNodeStates(targetLevel);
       this.hazardStates = this.createHazardStates(targetLevel);
       this.hazardCooldown = 0;
+      this.hazardFeedback = { timer: 0, maxTimer: 0.65, x: 0, y: 0 };
       this.gardenCollider.setBridgeStates(this.bridgeStates);
       this.gardenCollider.setTerraceLimit(targetLevel.terraceCount || TERRACES.length);
       this.statusBanner = { text: "", tone: "info", timer: 0 };
@@ -2685,45 +2723,69 @@
       if (this.hazardCooldown > 0) {
         this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
       }
+      if (this.hazardFeedback.timer > 0) {
+        this.hazardFeedback.timer = Math.max(0, this.hazardFeedback.timer - dt);
+      }
       if (!this.hazardStates.length) return;
 
       for (const h of this.hazardStates) {
-        const phaseAngle = h.phase + this.state.time * h.speed;
-        h.x = h.baseX + Math.sin(phaseAngle) * h.rangeX;
-        h.y = h.baseY + Math.cos(phaseAngle * 1.4) * h.rangeY;
-        h.spin += dt * (2.2 + h.speed * 0.8);
+        const pos = this.sampleHazardPosition(h, this.state.time);
+        h.x = pos.x;
+        h.y = pos.y;
+        h.spin += dt * (h.pattern === "pulse" ? 2.8 : 2.1 + h.speed * 0.8);
+
+        if (h.pattern === "pulse" && h.pulseRange > 0) {
+          const swell = Math.max(0, Math.sin(this.state.time * 2.5 + h.phase));
+          h.activeRadius = h.baseRadius + swell * h.pulseRange;
+        } else {
+          h.activeRadius = h.baseRadius;
+        }
+
         if (h.hitFlash > 0) {
           h.hitFlash = Math.max(0, h.hitFlash - dt * 2.5);
         }
 
-        if (this.hazardCooldown <= 0) {
-          const dx = this.player.x - h.x;
-          const dy = this.player.y - h.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist <= h.radius + 9) {
-            this.hazardCooldown = 1.25;
-            h.hitFlash = 1;
-            const nx = dist > 0.01 ? dx / dist : -1;
-            const ny = dist > 0.01 ? dy / dist : 0;
-            const pushed = this.gardenCollider.resolveMovement(
-              this.player.x,
-              this.player.y,
-              this.player.x + nx * 24,
-              this.player.y + ny * 14
-            );
-            this.player.x = pushed.x;
-            this.player.y = pushed.y;
-            this.player.vx = 0;
-            this.player.vy = 0;
-            this.player.targetPoint = null;
-            this.state.score = Math.max(0, this.state.score - 35);
-            this.showStatusBanner(
-              "Branch-Knot Hazard Hit! Time your crossing around patrolling knots (-35 Score)",
-              "misaligned",
-              2.5
-            );
-            this.syncProgressAndHUD();
+        const dx = this.player.x - h.x;
+        const dy = this.player.y - h.y;
+        const dist = Math.hypot(dx, dy);
+        const targetWarn = dist <= h.activeRadius + 36 ? 1 : 0;
+        h.nearWarning += (targetWarn - h.nearWarning) * (1 - Math.exp(-dt * 10));
+
+        if (this.hazardCooldown <= 0 && dist <= h.activeRadius + 8.5) {
+          this.hazardCooldown = 1.3;
+          h.hitFlash = 1;
+          this.hazardFeedback = { timer: 0.65, maxTimer: 0.65, x: h.x, y: h.y };
+
+          // Safe collider-resolved push away from the knot (biased toward terrace safe footing)
+          let nx = dist > 0.01 ? dx / dist : -1;
+          let ny = dist > 0.01 ? dy / dist : 0;
+          if (h.safeSpot) {
+            const sx = h.safeSpot.x - h.x;
+            const sy = h.safeSpot.y - h.y;
+            const sLen = Math.hypot(sx, sy);
+            if (sLen > 1 && dist < 8) {
+              nx = sx / sLen;
+              ny = sy / sLen;
+            }
           }
+          const pushed = this.gardenCollider.resolveMovement(
+            this.player.x,
+            this.player.y,
+            this.player.x + nx * 28,
+            this.player.y + ny * 14
+          );
+          this.player.x = pushed.x;
+          this.player.y = pushed.y;
+          this.player.vx = 0;
+          this.player.vy = 0;
+          this.player.targetPoint = null;
+          this.state.score = Math.max(0, this.state.score - 35);
+          this.showStatusBanner(
+            `${h.label} Encountered! Pushed to safe footing (-35 Score)`,
+            "misaligned",
+            2.6
+          );
+          this.syncProgressAndHUD();
         }
       }
     }
@@ -2852,6 +2914,9 @@
         this.drawColorfulCanopyAccents(ctx);
       }
       if (this.state.screen === "playing") {
+        for (const hazard of this.hazardStates) {
+          this.drawHazardPatrolTrack(ctx, hazard);
+        }
         for (const node of this.nodeStates) {
           const bridge = this.bridgeStates[node.bridgeIndex];
           if (bridge) this.drawNodeConduit(ctx, node, bridge);
@@ -2936,8 +3001,9 @@
       // Subtle foreground corner framing (kept away from gameplay terraces & bridges)
       this.drawForegroundScenery(ctx);
 
-      // Non-intrusive alignment / bridge activation status pill
+      // Non-intrusive alignment / bridge activation status pill & hazard encounter flash
       if (this.state.screen === "playing") {
+        this.drawHazardEncounterFlash(ctx);
         this.drawStatusBanner(ctx);
       }
 
@@ -4564,57 +4630,144 @@
       ctx.restore();
     }
 
+    drawHazardPatrolTrack(ctx, hazard) {
+      const steps = 28;
+      ctx.save();
+      ctx.setLineDash([3, 5]);
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle =
+        hazard.nearWarning > 0.25
+          ? `rgba(255, 118, 92, ${0.32 + hazard.nearWarning * 0.25})`
+          : "rgba(255, 112, 92, 0.24)";
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const sampleT = (i / steps) * ((Math.PI * 2) / Math.max(0.4, hazard.speed));
+        const pt = this.sampleHazardPosition(hazard, sampleT);
+        if (i === 0) ctx.moveTo(pt.x, pt.y + 1);
+        else ctx.lineTo(pt.x, pt.y + 1);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     drawBranchKnotHazard(ctx, hazard) {
       const t = this.state.time;
       const pulse = 0.65 + Math.sin(t * 5.2 + hazard.index) * 0.35;
+      const r = hazard.activeRadius || hazard.radius;
+      const warnBoost = hazard.nearWarning || 0;
 
       ctx.save();
       ctx.translate(hazard.x, hazard.y);
 
-      // Soft ground shadow & crimson danger aura on terrace
-      ctx.fillStyle = "rgba(10, 14, 12, 0.36)";
+      // Soft ground shadow & clearly distinct crimson-amber danger aura
+      ctx.fillStyle = "rgba(10, 14, 12, 0.42)";
       ctx.beginPath();
-      ctx.ellipse(0, 3, hazard.radius * 0.95, 4.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3, r * 1.02, 4.8, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const aura = ctx.createRadialGradient(0, -6, 2, 0, -6, hazard.radius + 9);
-      aura.addColorStop(0, `rgba(255, 88, 72, ${0.42 * pulse + hazard.hitFlash * 0.35})`);
-      aura.addColorStop(1, "rgba(255, 88, 72, 0)");
+      const auraR = r + 10 + warnBoost * 4;
+      const aura = ctx.createRadialGradient(0, -7, 2, 0, -7, auraR);
+      aura.addColorStop(
+        0,
+        `rgba(255, 82, 76, ${0.42 * pulse + warnBoost * 0.2 + hazard.hitFlash * 0.35})`
+      );
+      aura.addColorStop(0.65, `rgba(255, 152, 72, ${0.18 * pulse})`);
+      aura.addColorStop(1, "rgba(255, 82, 76, 0)");
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, -6, hazard.radius + 9, 0, Math.PI * 2);
+      ctx.arc(0, -7, auraR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating gnarled branch-knot body & jagged thorns
+      // Rotating dashed danger reticle ring on ground (clearly non-decorative)
       ctx.save();
-      ctx.translate(0, -7);
+      ctx.translate(0, 1);
+      ctx.rotate(-t * 1.4);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle =
+        warnBoost > 0.2 || hazard.hitFlash > 0.1
+          ? "rgba(255, 165, 130, 0.85)"
+          : "rgba(255, 104, 88, 0.56)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r + 4, (r + 4) * 0.42, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Overgrowing briar branch-knot body, barbed thorns & crimson bud tips
+      ctx.save();
+      ctx.translate(0, -8);
       ctx.rotate(hazard.spin);
-      ctx.strokeStyle = "#3a2119";
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = "round";
-      for (let i = 0; i < 5; i++) {
-        const a = (Math.PI * 2 * i) / 5;
+      const arms = hazard.pattern === "orbit" ? 6 : 5;
+      for (let i = 0; i < arms; i++) {
+        const a = (Math.PI * 2 * i) / arms;
+        const armLen = r + 3.2;
+        const ctrlAngle = a + 0.32;
+        const tipX = Math.cos(a) * armLen;
+        const tipY = Math.sin(a) * armLen;
+
+        ctx.strokeStyle = "#361c15";
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * (hazard.radius + 2.5), Math.sin(a) * (hazard.radius + 2.5));
+        ctx.quadraticCurveTo(
+          Math.cos(ctrlAngle) * (armLen * 0.55),
+          Math.sin(ctrlAngle) * (armLen * 0.55),
+          tipX,
+          tipY
+        );
         ctx.stroke();
+
+        // Crimson-coral overgrowth bud on each thorn tip
+        ctx.fillStyle = hazard.hitFlash > 0.2 ? "#fff0d6" : "#ff6374";
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 2.1, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Dark knotted wood core + glowing amber/crimson sap eye
-      ctx.fillStyle = "#4d2b1f";
-      ctx.strokeStyle = "#ff785a";
-      ctx.lineWidth = 1.4;
+      // Dark knotted wood burl core + glowing amber-crimson sap eye
+      ctx.fillStyle = "#4d271c";
+      ctx.strokeStyle = "#ff7d5e";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(0, 0, hazard.radius * 0.68, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = hazard.hitFlash > 0.2 ? "#fff0d6" : "#ff9b52";
+      ctx.fillStyle = hazard.hitFlash > 0.2 ? "#ffffff" : "#ffb057";
       ctx.beginPath();
-      ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
+      if (warnBoost > 0.35) {
+        ctx.font = "700 9px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffd0c4";
+        ctx.fillText("⚠ Knot", 0, -r - 17);
+      }
+
+      ctx.restore();
+    }
+
+    drawHazardEncounterFlash(ctx) {
+      if (!this.hazardFeedback || this.hazardFeedback.timer <= 0) return;
+      const ratio = this.hazardFeedback.timer / this.hazardFeedback.maxTimer;
+      const progress = 1 - ratio;
+
+      ctx.save();
+      // Expanding thorn shockwave ring at the hazard encounter spot
+      const ringR = 14 + progress * 34;
+      ctx.strokeStyle = `rgba(255, 110, 92, ${ratio * 0.9})`;
+      ctx.lineWidth = 2.6 * ratio + 0.8;
+      ctx.beginPath();
+      ctx.ellipse(this.hazardFeedback.x, this.hazardFeedback.y - 4, ringR, ringR * 0.52, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle crimson alert frame along canvas edges
+      ctx.strokeStyle = `rgba(255, 86, 78, ${ratio * 0.48})`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, LOGICAL_WIDTH - 8, LOGICAL_HEIGHT - 8);
       ctx.restore();
     }
 
