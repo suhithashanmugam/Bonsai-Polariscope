@@ -226,9 +226,92 @@ body {
 
 .hud-card-angle,
 .hud-card-stress,
-.hud-card-bridges {
+.hud-card-bridges,
+.hud-card-barrier {
   min-width: 76px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.25s ease;
+}
+
+.hud-card-barrier {
+  min-width: 92px;
+  gap: 3px;
+}
+
+.hud-barrier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.barrier-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.barrier-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(13, 22, 17, 0.8);
+  overflow: hidden;
+}
+
+.barrier-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: background-color 0.35s ease;
+}
+
+.hud-card-barrier[data-phase="red"] {
+  border-color: rgba(235, 92, 92, 0.7);
+  box-shadow: 0 0 12px rgba(235, 92, 92, 0.22);
+}
+
+.hud-card-barrier[data-phase="red"] .hud-value {
+  color: #ffb8b8;
+}
+
+.hud-card-barrier[data-phase="red"] .barrier-dot,
+.hud-card-barrier[data-phase="red"] .barrier-fill {
+  background-color: #eb5c5c;
+  box-shadow: 0 0 8px rgba(235, 92, 92, 0.7);
+}
+
+.hud-card-barrier[data-phase="amber"] {
+  border-color: rgba(240, 182, 82, 0.72);
+  box-shadow: 0 0 12px rgba(240, 182, 82, 0.24);
+}
+
+.hud-card-barrier[data-phase="amber"] .hud-value {
+  color: #ffe2a8;
+}
+
+.hud-card-barrier[data-phase="amber"] .barrier-dot,
+.hud-card-barrier[data-phase="amber"] .barrier-fill {
+  background-color: #f0b652;
+  box-shadow: 0 0 8px rgba(240, 182, 82, 0.7);
+}
+
+.hud-card-barrier[data-phase="cyan"] {
+  border-color: rgba(75, 232, 224, 0.72);
+  box-shadow: 0 0 12px rgba(75, 232, 224, 0.25);
+}
+
+.hud-card-barrier[data-phase="cyan"] .hud-value {
+  color: #b8f9f5;
+}
+
+.hud-card-barrier[data-phase="cyan"] .barrier-dot,
+.hud-card-barrier[data-phase="cyan"] .barrier-fill {
+  background-color: #4be8e0;
+  box-shadow: 0 0 8px rgba(75, 232, 224, 0.7);
+}
+
+.hud-card-barrier.is-phase-shift {
+  transform: scale(1.04);
 }
 
 .hud-card-angle.is-rotating {
@@ -916,7 +999,7 @@ body {
 }
 
 /* Tablet & Mobile Responsiveness */
-@media (max-width: 1020px) {
+@media (max-width: 1120px) {
   .hud-bar {
     flex-direction: column;
     align-items: stretch;
@@ -932,8 +1015,12 @@ body {
   .hud-metrics {
     flex: 1 1 100%;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
+  }
+
+  .hud-card-progress {
+    grid-column: span 2;
   }
 
   .hud-mode-btn,
@@ -976,6 +1063,10 @@ body {
 
   .hud-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hud-card-progress {
+    grid-column: 1 / -1;
   }
 
   .game-meta {

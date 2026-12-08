@@ -86,7 +86,18 @@
     stressColors: ["#6be4d2", "#a5e67a", "#f2c66d", "#e87ea1"],
   });
 
-  // All 5 adventure levels with tailored tolerances & per-bridge stress-line puzzles
+  // Three cycling color-coded barrier phases (Red -> Amber -> Cyan)
+  const BARRIER_PHASES = Object.freeze([
+    { id: "red", label: "Red", glyph: "◆", rgb: [235, 92, 92], hex: "#eb5c5c", softHex: "#ffb8b8" },
+    { id: "amber", label: "Amber", glyph: "◈", rgb: [240, 182, 82], hex: "#f0b652", softHex: "#ffe2a8" },
+    { id: "cyan", label: "Cyan", glyph: "◇", rgb: [75, 232, 224], hex: "#4be8e0", softHex: "#b8f9f5" },
+  ]);
+
+  function getBarrierPhaseSpec(phaseId) {
+    return BARRIER_PHASES.find((p) => p.id === phaseId) || BARRIER_PHASES[0];
+  }
+
+  // All 5 adventure levels with tailored tolerances, barrier phase speeds & stress puzzles
   const LEVELS = Object.freeze([
     {
       id: 1,
@@ -99,16 +110,17 @@
       sunGlow: "rgba(232, 201, 145, 0.22)",
       initialAngle: 0.14,
       toleranceDeg: 16,
+      phaseDuration: 4.8,
       bridgeConfigs: [
-        { optimalDeg: 35, stressRatios: [0.22, 0.5, 0.78] },
-        { optimalDeg: 92, stressRatios: [0.2, 0.5, 0.8] },
-        { optimalDeg: 145, stressRatios: [0.24, 0.52, 0.78] },
+        { optimalDeg: 35, requiredPhase: "cyan", stressRatios: [0.22, 0.5, 0.78] },
+        { optimalDeg: 92, requiredPhase: "amber", stressRatios: [0.2, 0.5, 0.8] },
+        { optimalDeg: 145, requiredPhase: "cyan", stressRatios: [0.24, 0.52, 0.78] },
       ],
     },
     {
       id: 2,
       name: "Sakura Breeze Arch",
-      spans: "3 Spans · 10 Stress Lines",
+      spans: "3 Spans · 3 Barrier Colors",
       swatch: "#e9a39b",
       skyTop: "#1a1f28",
       skyMid: "#29333c",
@@ -116,10 +128,11 @@
       sunGlow: "rgba(238, 179, 173, 0.25)",
       initialAngle: 0.35,
       toleranceDeg: 14,
+      phaseDuration: 3.6,
       bridgeConfigs: [
-        { optimalDeg: 58, stressRatios: [0.2, 0.5, 0.8] },
-        { optimalDeg: 118, stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 164, stressRatios: [0.22, 0.52, 0.78] },
+        { optimalDeg: 58, requiredPhase: "red", stressRatios: [0.2, 0.5, 0.8] },
+        { optimalDeg: 118, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 164, requiredPhase: "cyan", stressRatios: [0.22, 0.52, 0.78] },
       ],
     },
     {
@@ -133,10 +146,11 @@
       sunGlow: "rgba(232, 165, 98, 0.26)",
       initialAngle: 0.95,
       toleranceDeg: 12,
+      phaseDuration: 3.4,
       bridgeConfigs: [
-        { optimalDeg: 24, stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 84, stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 138, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 24, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 84, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 138, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
       ],
     },
     {
@@ -150,10 +164,11 @@
       sunGlow: "rgba(126, 224, 197, 0.24)",
       initialAngle: 1.48,
       toleranceDeg: 10,
+      phaseDuration: 3.1,
       bridgeConfigs: [
-        { optimalDeg: 48, stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 106, stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 158, stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { optimalDeg: 48, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 106, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 158, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
       ],
     },
     {
@@ -167,10 +182,11 @@
       sunGlow: "rgba(220, 228, 248, 0.22)",
       initialAngle: 2.02,
       toleranceDeg: 9,
+      phaseDuration: 2.8,
       bridgeConfigs: [
-        { optimalDeg: 18, stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 74, stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
-        { optimalDeg: 132, stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { optimalDeg: 18, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 74, requiredPhase: "cyan", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { optimalDeg: 132, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
       ],
     },
   ]);
@@ -377,6 +393,9 @@
       this.stressCardEl = document.getElementById("hud-stress-card");
       this.bridgesEl = document.getElementById("hud-bridges");
       this.bridgesCardEl = document.getElementById("hud-bridges-card");
+      this.barrierEl = document.getElementById("hud-barrier");
+      this.barrierCardEl = document.getElementById("hud-barrier-card");
+      this.barrierFillEl = document.getElementById("hud-barrier-fill");
       this.progressTextEl = document.getElementById("hud-progress-text");
       this.progressFillEl = document.getElementById("hud-progress-fill");
     }
@@ -391,6 +410,10 @@
       totalLines = 9,
       activatedBridges = 0,
       totalBridges = 3,
+      barrierPhaseId = "red",
+      barrierPhaseLabel = "Red",
+      barrierPhaseRatio = 1,
+      barrierPhaseShift = false,
       alignmentState = "idle",
     }) {
       const clampedProgress = Math.max(0, Math.min(100, Math.round(progress)));
@@ -418,6 +441,17 @@
           "is-aligned",
           totalBridges > 0 && activatedBridges === totalBridges
         );
+      }
+      if (this.barrierEl) {
+        this.barrierEl.textContent = barrierPhaseLabel;
+      }
+      if (this.barrierCardEl) {
+        this.barrierCardEl.dataset.phase = barrierPhaseId;
+        this.barrierCardEl.classList.toggle("is-phase-shift", Boolean(barrierPhaseShift));
+      }
+      if (this.barrierFillEl) {
+        const fillPct = Math.max(0, Math.min(100, Math.round(barrierPhaseRatio * 100)));
+        this.barrierFillEl.style.width = `${fillPct}%`;
       }
       this.progressTextEl.textContent = `${clampedProgress}%`;
       this.progressFillEl.style.width = `${clampedProgress}%`;
@@ -1088,8 +1122,19 @@
         totalLines: 9,
         activatedBridges: 0,
         totalBridges: BRIDGES.length,
+        barrierPhaseId: BARRIER_PHASES[0].id,
+        barrierPhaseLabel: BARRIER_PHASES[0].label,
+        barrierPhaseRatio: 1,
+        barrierPhaseShift: false,
         alignmentState: "idle",
         time: 0,
+      };
+
+      this.barrierCycle = {
+        phaseIndex: 0,
+        elapsed: 0,
+        flash: 0,
+        displayRgb: [...BARRIER_PHASES[0].rgb],
       };
 
       this.bridgeStates = this.createBridgeStates(LEVELS[0]);
@@ -1148,12 +1193,16 @@
     createBridgeStates(levelConfig) {
       return BRIDGES.map((bridge, index) => {
         const cfg = levelConfig.bridgeConfigs[index] || levelConfig.bridgeConfigs[0];
+        const phaseSpec = getBarrierPhaseSpec(cfg.requiredPhase);
 
         return {
           ...bridge,
           index,
           optimalDeg: cfg.optimalDeg,
           optimalAngle: (cfg.optimalDeg * Math.PI) / 180,
+          requiredPhase: phaseSpec.id,
+          requiredPhaseLabel: phaseSpec.label,
+          requiredPhaseSpec: phaseSpec,
           stressLines: cfg.stressRatios.map((ratio, lineIdx) => {
             const pt = sampleBridgeCenterline(bridge, ratio);
             return {
@@ -1178,6 +1227,10 @@
           rejectFeedback: 0,
         };
       });
+    }
+
+    getCurrentBarrierPhase() {
+      return BARRIER_PHASES[this.barrierCycle.phaseIndex] || BARRIER_PHASES[0];
     }
 
     getPolariscopeFilterSpecs(lens) {
@@ -1269,6 +1322,16 @@
         return;
       }
 
+      const currentPhase = this.getCurrentBarrierPhase();
+      if (currentPhase.id !== target.requiredPhase) {
+        target.rejectFeedback = 1;
+        this.showStatusBanner(
+          `Activation Failed: Barrier is ${currentPhase.label} — wait for ${target.requiredPhaseLabel} phase for Span ${target.index + 1}!`,
+          "misaligned"
+        );
+        return;
+      }
+
       target.activated = true;
       target.activateAnim = 0.02;
       this.state.score += 150;
@@ -1277,7 +1340,7 @@
       this.showStatusBanner(
         allActive
           ? `All ${this.bridgeStates.length} Crystal Spans Activated! Cross to the Sanctuary (+150)`
-          : `Span ${target.index + 1} Activated (${activeCount}/${this.bridgeStates.length})! Safe to Cross (+150)`,
+          : `Span ${target.index + 1} (${target.requiredPhaseLabel}) Activated (${activeCount}/${this.bridgeStates.length})! (+150)`,
         "aligned",
         3.2
       );
@@ -1306,10 +1369,21 @@
         alignmentState = "aligned";
       }
 
+      const levelCfg = this.getActiveLevelConfig();
+      const currentPhase = this.getCurrentBarrierPhase();
+      const remainingRatio = Math.max(
+        0,
+        1 - this.barrierCycle.elapsed / (levelCfg.phaseDuration || 4)
+      );
+
       this.state.highlightedLines = highlighted;
       this.state.totalLines = total;
       this.state.activatedBridges = activatedCount;
       this.state.totalBridges = this.bridgeStates.length;
+      this.state.barrierPhaseId = currentPhase.id;
+      this.state.barrierPhaseLabel = currentPhase.label;
+      this.state.barrierPhaseRatio = remainingRatio;
+      this.state.barrierPhaseShift = this.barrierCycle.flash > 0.35;
       this.state.progress = progress;
       this.state.alignmentState = alignmentState;
       this.hud.render(this.state);
@@ -1371,6 +1445,12 @@
       this.gardenCollider.setBridgeStates(this.bridgeStates);
       this.statusBanner = { text: "", tone: "info", timer: 0 };
       this.lockNoticeCooldown = 0;
+      this.barrierCycle = {
+        phaseIndex: 0,
+        elapsed: 0,
+        flash: 0,
+        displayRgb: [...BARRIER_PHASES[0].rgb],
+      };
 
       this.state.screen = "playing";
       this.state.level = targetLevel.id;
@@ -1652,11 +1732,12 @@
         this.lockNoticeCooldown = Math.max(0, this.lockNoticeCooldown - dt);
       }
 
-      // Detect if player is pushing against an inactive bridge and show clear failure feedback
+      // Detect if player is pushing against an inactive barrier/bridge and show clear failure feedback
       if (this.state.screen === "playing" && this.lockNoticeCooldown <= 0) {
         const moved = Math.hypot(this.player.x - prevPlayerX, this.player.y - prevPlayerY);
         const tryingToMove = Math.hypot(inputAxes.x, inputAxes.y) > 0 || Boolean(this.player.targetPoint);
         if (tryingToMove && moved < 0.35) {
+          const curPhase = this.getCurrentBarrierPhase();
           for (const b of this.bridgeStates) {
             if (b.activated) continue;
             const dStart = Math.hypot(this.player.x - b.x1, this.player.y - b.y1);
@@ -1665,13 +1746,57 @@
               b.rejectFeedback = 1;
               this.lockNoticeCooldown = 1.8;
               this.showStatusBanner(
-                `Cannot cross Span ${b.index + 1} — align polariscope & activate it first!`,
+                `Barrier Closed (${curPhase.label} phase) — align & activate Span ${b.index + 1} during ${b.requiredPhaseLabel} phase!`,
                 "misaligned"
               );
               break;
             }
           }
         }
+      }
+
+      // Cycle barrier phases (Red -> Amber -> Cyan) with smooth color interpolation & transition flash
+      const levelCfg = this.getActiveLevelConfig();
+      const phaseDuration = levelCfg.phaseDuration || 4;
+      if (this.state.screen === "playing") {
+        this.barrierCycle.elapsed += dt;
+        if (this.barrierCycle.elapsed >= phaseDuration) {
+          this.barrierCycle.elapsed -= phaseDuration;
+          this.barrierCycle.phaseIndex =
+            (this.barrierCycle.phaseIndex + 1) % BARRIER_PHASES.length;
+          this.barrierCycle.flash = 1;
+
+          const newPhase = this.getCurrentBarrierPhase();
+          const matchingReady = this.bridgeStates.find(
+            (b) => !b.activated && b.allHighlighted && b.requiredPhase === newPhase.id
+          );
+          if (matchingReady) {
+            this.showStatusBanner(
+              `Barrier Phase: ${newPhase.label} — Span ${matchingReady.index + 1} Matches! Press Space or Tap Span`,
+              "aligned",
+              2.4
+            );
+          }
+        }
+      } else {
+        // Gentle preview cycle on main menu backdrop
+        this.barrierCycle.elapsed += dt * 0.6;
+        if (this.barrierCycle.elapsed >= phaseDuration) {
+          this.barrierCycle.elapsed -= phaseDuration;
+          this.barrierCycle.phaseIndex =
+            (this.barrierCycle.phaseIndex + 1) % BARRIER_PHASES.length;
+          this.barrierCycle.flash = 0.65;
+        }
+      }
+
+      const targetRgb = this.getCurrentBarrierPhase().rgb;
+      const colorEase = 1 - Math.exp(-dt * 8);
+      for (let i = 0; i < 3; i++) {
+        this.barrierCycle.displayRgb[i] +=
+          (targetRgb[i] - this.barrierCycle.displayRgb[i]) * colorEase;
+      }
+      if (this.barrierCycle.flash > 0) {
+        this.barrierCycle.flash = Math.max(0, this.barrierCycle.flash - dt * 2.2);
       }
 
       // Smooth & precise polariscope filter rotation
@@ -1713,13 +1838,10 @@
         this.statusBanner.timer = Math.max(0, this.statusBanner.timer - dt);
       }
 
-      // Sync HUD Filter Angle & stress tracking
+      // Sync HUD Filter Angle, barrier countdown bar & stress tracking
       const newDegrees = this.getNormalizedAngleDegrees();
       const newRotatingFlag = this.polariscope.rotationFeedback > 0.06;
-      if (
-        this.state.screen === "playing" &&
-        (newDegrees !== this.state.angleDegrees || newRotatingFlag !== this.state.isRotating)
-      ) {
+      if (this.state.screen === "playing") {
         this.state.angleDegrees = newDegrees;
         this.state.isRotating = newRotatingFlag;
         this.syncProgressAndHUD();
@@ -2499,25 +2621,150 @@
 
       ctx.restore();
 
-      // 7. Floating activation prompt on ready spans
+      // 7. Color-coded barrier arch (Red / Amber / Cyan) & floating phase/activation prompt
+      if (!insideLens) {
+        this.drawBridgeBarrier(ctx, bridge, midPt);
+      }
+
       if (!insideLens && this.state.screen === "playing" && allHighlighted && !activated) {
-        const my = midPt.y - 24;
+        const curPhase = this.getCurrentBarrierPhase();
+        const phaseMatches = curPhase.id === bridge.requiredPhase;
+        const label = phaseMatches
+          ? "SPACE · ACTIVATE"
+          : `WAIT · ${bridge.requiredPhaseLabel.toUpperCase()} ${bridge.requiredPhaseSpec.glyph}`;
+        const pillW = phaseMatches ? 108 : 104;
+        const my = midPt.y - 38;
+
         ctx.save();
-        ctx.fillStyle = "rgba(17, 32, 24, 0.9)";
-        ctx.strokeStyle = "#6be4a8";
-        ctx.lineWidth = 1.2;
+        ctx.fillStyle = "rgba(17, 32, 24, 0.92)";
+        ctx.strokeStyle = phaseMatches ? "#6be4a8" : bridge.requiredPhaseSpec.hex;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.roundRect(midPt.x - 54, my - 10, 108, 20, 6);
+        ctx.roundRect(midPt.x - pillW * 0.5, my - 10, pillW, 20, 6);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = "#b8fbd8";
+        ctx.fillStyle = phaseMatches ? "#b8fbd8" : bridge.requiredPhaseSpec.softHex;
         ctx.font = "600 10px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("SPACE · ACTIVATE", midPt.x, my);
+        ctx.fillText(label, midPt.x, my);
         ctx.restore();
       }
+    }
+
+    drawBridgeBarrier(ctx, bridge, midPt) {
+      const curPhase = this.getCurrentBarrierPhase();
+      const [r, g, b] = this.barrierCycle.displayRgb.map((v) => Math.round(v));
+      const flash = this.barrierCycle.flash;
+      const t = this.state.time;
+      const req = bridge.requiredPhaseSpec;
+      const phaseMatches = curPhase.id === bridge.requiredPhase;
+      const gateOpacity = bridge.activated ? Math.max(0, 1 - bridge.activeBlend) : 1;
+
+      ctx.save();
+      ctx.translate(midPt.x, midPt.y);
+
+      // Torii-inspired miniature barrier arch pillars flanking the span
+      ctx.strokeStyle = bridge.activated ? PALETTE.lensRim : PALETTE.bridgeMount;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      for (const px of [-13, 13]) {
+        ctx.beginPath();
+        ctx.moveTo(px, 6);
+        ctx.lineTo(px * 0.92, -18);
+        ctx.stroke();
+      }
+
+      // Curved keystone lintel connecting the two pillars
+      ctx.beginPath();
+      ctx.moveTo(-16, -18);
+      ctx.quadraticCurveTo(0, -23, 16, -18);
+      ctx.stroke();
+
+      // Barrier field visual (fades open smoothly once the bridge is activated)
+      if (gateOpacity > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = gateOpacity;
+
+        // Soft glowing curtain tinted by smoothly interpolated RGB phase color
+        const fieldGrad = ctx.createLinearGradient(0, -18, 0, 6);
+        fieldGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.32 + flash * 0.28})`);
+        fieldGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.08)`);
+        ctx.fillStyle = fieldGrad;
+        ctx.beginPath();
+        ctx.roundRect(-12, -18, 24, 24, 4);
+        ctx.fill();
+
+        // Distinct visual motifs for Red, Amber, and Cyan phases
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.82 + flash * 0.18})`;
+        if (curPhase.id === "red") {
+          // Red: sharp crimson lattice bars + diamond seal
+          ctx.lineWidth = 1.6;
+          for (const bx of [-7, 0, 7]) {
+            ctx.beginPath();
+            ctx.moveTo(bx, -17);
+            ctx.lineTo(bx, 5);
+            ctx.stroke();
+          }
+        } else if (curPhase.id === "amber") {
+          // Amber: twin warm energy arcs + pulsing horizontal chord
+          ctx.lineWidth = 1.7;
+          for (const ay of [-12, -5]) {
+            ctx.beginPath();
+            ctx.moveTo(-11, ay);
+            ctx.quadraticCurveTo(0, ay - 4, 11, ay);
+            ctx.stroke();
+          }
+        } else {
+          // Cyan: flowing mist ripples + prism ring
+          ctx.lineWidth = 1.4;
+          const rippleR = 5 + Math.sin(t * 4) * 1.6;
+          ctx.beginPath();
+          ctx.arc(0, -6, rippleR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, -6, rippleR + 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Phase-transition ripple feedback when global barrier shifts
+        if (flash > 0.04) {
+          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${flash * 0.85})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, -7, 10 + (1 - flash) * 18, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // Required Phase Medallion at top of arch (always shows Red ◆ / Amber ◈ / Cyan ◇ requirement)
+      ctx.fillStyle = "rgba(16, 28, 22, 0.92)";
+      ctx.strokeStyle = bridge.activated ? "#6be4a8" : req.hex;
+      ctx.lineWidth = phaseMatches && !bridge.activated ? 2 : 1.3;
+      ctx.beginPath();
+      ctx.arc(0, -21, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (phaseMatches && !bridge.activated) {
+        const matchPulse = 0.45 + Math.sin(t * 6) * 0.35;
+        ctx.strokeStyle = `rgba(${req.rgb[0]}, ${req.rgb[1]}, ${req.rgb[2]}, ${matchPulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -21, 10.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = bridge.activated ? "#b8fbd8" : req.softHex;
+      ctx.font = "700 9.5px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(bridge.activated ? "✓" : req.glyph, 0, -20.5);
+
+      ctx.restore();
     }
 
     drawBonsaiTree(ctx, { x, y, scale, palette, potColor, trunkPoints, pads, blossomSpecks }) {

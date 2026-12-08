@@ -48,6 +48,16 @@
             <span class="hud-label">Bridges</span>
             <strong id="hud-bridges" class="hud-value">0 / 3</strong>
           </div>
+          <div id="hud-barrier-card" class="hud-card hud-card-barrier" data-phase="red">
+            <div class="hud-barrier-head">
+              <span class="hud-label">Barrier</span>
+              <span id="hud-barrier-dot" class="barrier-dot" aria-hidden="true"></span>
+            </div>
+            <strong id="hud-barrier" class="hud-value">Red</strong>
+            <div class="barrier-track" aria-hidden="true">
+              <div id="hud-barrier-fill" class="barrier-fill" style="width: 100%"></div>
+            </div>
+          </div>
           <div class="hud-card hud-card-progress">
             <div class="hud-progress-head">
               <span class="hud-label">Progress</span>
@@ -157,11 +167,15 @@
             <div class="guide-step">
               <span class="guide-num">03</span>
               <div>
-                <h4>Activate &amp; Cross Safely</h4>
-                <p>Once all stress lines on a span glow in alignment, press <strong>Space</strong> or <strong>Click /
-                    Tap the Bridge</strong> to activate it, then walk across (press <strong>Tab</strong> to switch
-                  <strong>WASD / Arrows</strong> to Walk mode).
-                </p>
+                <h4>Match Barrier Phases &amp; Activate</h4>
+                <p>Barriers cycle smoothly through <strong>Red</strong>, <strong>Amber</strong>, and <strong>Cyan</strong> phases. Align the polariscope during the matching barrier color, then press <strong>Space</strong> or <strong>Click / Tap the Span</strong> to open the barrier.</p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">04</span>
+              <div>
+                <h4>Cross Activated Bridges</h4>
+                <p>Inactive barriers block passage. Once a span is activated, cross safely using <strong>W / S / ↑ / ↓</strong>, <strong>Click / Tap</strong>, or press <strong>Tab</strong> to switch <strong>WASD / Arrows</strong> to Walk mode.</p>
               </div>
             </div>
           </div>
@@ -189,7 +203,11 @@
       <div class="hint-item">
         <span class="key-badge">Space</span>
         <span class="key-badge">Tap Span</span>
-        <span class="hint-text">Activate aligned bridge</span>
+        <span class="hint-text">Activate span when barrier phase matches</span>
+      </div>
+      <div class="hint-item">
+        <span class="key-badge">Red → Amber → Cyan</span>
+        <span class="hint-text">Cycle barriers</span>
       </div>
       <div class="hint-item">
         <span class="key-badge">Tab</span>
