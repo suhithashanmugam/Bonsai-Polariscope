@@ -489,8 +489,10 @@
       this.stressCardEl = document.getElementById("hud-stress-card");
       this.bridgesEl = document.getElementById("hud-bridges");
       this.bridgesCardEl = document.getElementById("hud-bridges-card");
+      this.bridgesFillEl = document.getElementById("hud-bridges-fill");
       this.nodesEl = document.getElementById("hud-nodes");
       this.nodesCardEl = document.getElementById("hud-nodes-card");
+      this.nodesFillEl = document.getElementById("hud-nodes-fill");
       this.barrierEl = document.getElementById("hud-barrier");
       this.barrierCardEl = document.getElementById("hud-barrier-card");
       this.barrierFillEl = document.getElementById("hud-barrier-fill");
@@ -546,6 +548,10 @@
           totalBridges > 0 && activatedBridges === totalBridges
         );
       }
+      if (this.bridgesFillEl) {
+        const bridgePct = totalBridges > 0 ? Math.round((activatedBridges / totalBridges) * 100) : 0;
+        this.bridgesFillEl.style.width = `${bridgePct}%`;
+      }
       if (this.nodesCardEl) {
         this.nodesCardEl.hidden = totalNodes === 0;
         this.nodesCardEl.classList.toggle(
@@ -555,6 +561,10 @@
       }
       if (this.nodesEl) {
         this.nodesEl.textContent = `${activatedNodes} / ${totalNodes}`;
+      }
+      if (this.nodesFillEl) {
+        const nodePct = totalNodes > 0 ? Math.round((activatedNodes / totalNodes) * 100) : 0;
+        this.nodesFillEl.style.width = `${nodePct}%`;
       }
       if (this.barrierEl) {
         this.barrierEl.textContent = barrierPhaseLabel;
@@ -1260,6 +1270,9 @@
       this.objStepPillEl = document.getElementById("obj-step-pill");
       this.objTitleEl = document.getElementById("obj-title");
       this.objTextEl = document.getElementById("obj-text");
+      this.hudObjectiveBarEl = document.getElementById("hud-objective-bar");
+      this.hudObjStageEl = document.getElementById("hud-obj-stage");
+      this.hudObjTextEl = document.getElementById("hud-obj-text");
       this.tutorialControlsEl = document.getElementById("tutorial-controls");
       this.tutorialDotsEl = document.getElementById("tutorial-dots");
       this.tutorialNextBtnEl = document.getElementById("btn-tutorial-next");
@@ -1808,22 +1821,7 @@
       this.updateObjectiveUI(levelCfg);
     }
 
-    getObjectiveInfo(levelCfg) {
-      if (levelCfg.id === 1 && !this.state.tutorialCompleted && !this.state.levelCompleted) {
-        const idx = Math.max(0, Math.min(LEVEL1_TUTORIAL_STEPS.length - 1, this.state.tutorialStep));
-        const step = LEVEL1_TUTORIAL_STEPS[idx];
-        return {
-          isTutorial: true,
-          stepIndex: idx,
-          totalSteps: LEVEL1_TUTORIAL_STEPS.length,
-          stepLabel: `Step ${idx + 1} / ${LEVEL1_TUTORIAL_STEPS.length}`,
-          tone: "tutorial",
-          title: step.title,
-          text: step.text,
-          cta: step.cta,
-        };
-      }
-
+    getGameplayObjectiveInfo(levelCfg) {
       const currentPhase = this.getCurrentBarrierPhase();
       const nextBridge = this.bridgeStates.find((b) => !b.activated);
 
@@ -1851,13 +1849,15 @@
         const goalLabel = (levelCfg.goal && levelCfg.goal.label) || "Sanctuary";
         return {
           isTutorial: false,
-          stepLabel: "Final Step",
+          stepLabel: levelCfg.id === 1 ? "Step 4 / 4" : "Final Step",
           tone: "ready",
           title: "",
           text:
-            levelCfg.id === 2
-              ? `All nodes & bridges unlocked! Dodge moving branch-knot hazards and enter the ${goalLabel} on Terrace 4.`
-              : `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
+            levelCfg.id === 1
+              ? `Bridge unlocked! Cross the glowing crystal bridge to the ${goalLabel} on Terrace 2.`
+              : levelCfg.id === 2
+                ? `All nodes & bridges unlocked! Dodge moving branch-knot hazards and enter the ${goalLabel} on Terrace 4.`
+                : `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
         };
       }
 
@@ -1877,31 +1877,64 @@
             : `Rotate ${linkedNode.label} toward ${nodeTarget}° (drag Node or stand near & use A/D / Wheel) and avoid branch-knot hazards.`,
         };
       }
+      if (levelCfg.id === 1 && !this.state.hasMoved && !nextBridge.isInspected) {
+        return {
+          isTutorial: false,
+          stepLabel: "Step 1 / 4",
+          tone: "guide",
+          title: "",
+          text: "Move near the crystal bridge (W/S, Arrows, Click terrace, or Tab+WASD) to inspect it.",
+        };
+      }
       if (!nextBridge.allHighlighted) {
         return {
           isTutorial: false,
-          stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
+          stepLabel: levelCfg.id === 1 ? "Step 2 / 4" : `Span ${spanNum} / ${this.bridgeStates.length}`,
           tone: "guide",
           title: "",
-          text: `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines${levelCfg.id === 2 ? " (dodge branch-knots!)" : ""}.`,
+          text:
+            levelCfg.id === 1
+              ? `Rotate the polariscope toward ${optAngle}° (A/D, ←/→, Wheel, or Drag Lens) to illuminate all stress lines.`
+              : `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines${levelCfg.id === 2 ? " (dodge branch-knots!)" : ""}.`,
         };
       }
       if (currentPhase.id !== nextBridge.requiredPhase) {
         return {
           isTutorial: false,
-          stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
+          stepLabel: levelCfg.id === 1 ? "Step 3 / 4" : `Span ${spanNum} / ${this.bridgeStates.length}`,
           tone: "guide",
           title: "",
-          text: `Span ${spanNum} aligned — wait for the ${nextBridge.requiredPhaseLabel} barrier phase (currently ${currentPhase.label}).`,
+          text:
+            levelCfg.id === 1
+              ? `Stress lines aligned! Wait for the ${nextBridge.requiredPhaseLabel} barrier phase (currently ${currentPhase.label}).`
+              : `Span ${spanNum} aligned — wait for the ${nextBridge.requiredPhaseLabel} barrier phase (currently ${currentPhase.label}).`,
         };
       }
       return {
         isTutorial: false,
-        stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
+        stepLabel: levelCfg.id === 1 ? "Step 3 / 4" : `Span ${spanNum} / ${this.bridgeStates.length}`,
         tone: "ready",
         title: "",
         text: `${nextBridge.requiredPhaseLabel} phase ready! Press Space or Tap Span ${spanNum} to unlock it.`,
       };
+    }
+
+    getObjectiveInfo(levelCfg) {
+      if (levelCfg.id === 1 && !this.state.tutorialCompleted && !this.state.levelCompleted) {
+        const idx = Math.max(0, Math.min(LEVEL1_TUTORIAL_STEPS.length - 1, this.state.tutorialStep));
+        const step = LEVEL1_TUTORIAL_STEPS[idx];
+        return {
+          isTutorial: true,
+          stepIndex: idx,
+          totalSteps: LEVEL1_TUTORIAL_STEPS.length,
+          stepLabel: `Step ${idx + 1} / ${LEVEL1_TUTORIAL_STEPS.length}`,
+          tone: "tutorial",
+          title: step.title,
+          text: step.text,
+          cta: step.cta,
+        };
+      }
+      return this.getGameplayObjectiveInfo(levelCfg);
     }
 
     advanceTutorial() {
@@ -1911,22 +1944,39 @@
       } else {
         this.state.tutorialCompleted = true;
       }
-      this.updateObjectiveUI(this.getActiveLevelConfig());
+      this.syncProgressAndHUD();
     }
 
     skipTutorial() {
       if (this.state.level !== 1 || this.state.tutorialCompleted) return;
       this.state.tutorialCompleted = true;
-      this.updateObjectiveUI(this.getActiveLevelConfig());
+      this.syncProgressAndHUD();
     }
 
     updateObjectiveUI(levelCfg) {
+      const isPlaying = this.state.screen === "playing";
+      const liveObjective = this.getGameplayObjectiveInfo(levelCfg);
+
+      // Persistent non-overlapping HUD objective strip inside header across all levels
+      if (this.hudObjectiveBarEl) {
+        this.hudObjectiveBarEl.hidden = !isPlaying;
+        if (isPlaying) {
+          this.hudObjectiveBarEl.dataset.tone = liveObjective.tone;
+          if (this.hudObjStageEl) {
+            this.hudObjStageEl.textContent = liveObjective.stepLabel;
+          }
+          if (this.hudObjTextEl) {
+            this.hudObjTextEl.textContent = liveObjective.text;
+          }
+        }
+      }
+
+      // Floating canvas card reserved strictly for the dismissible Level 1 interactive tutorial
       if (!this.objectiveBannerEl) return;
-      const shouldHideOnL1 =
-        levelCfg.id === 1 && (this.state.tutorialCompleted || this.state.levelCompleted);
-      const visible = this.state.screen === "playing" && !shouldHideOnL1;
-      this.objectiveBannerEl.hidden = !visible;
-      if (!visible) return;
+      const showTutorialCard =
+        isPlaying && levelCfg.id === 1 && !this.state.tutorialCompleted && !this.state.levelCompleted;
+      this.objectiveBannerEl.hidden = !showTutorialCard;
+      if (!showTutorialCard) return;
 
       const info = this.getObjectiveInfo(levelCfg);
       this.objectiveBannerEl.dataset.tone = info.tone;
@@ -1981,6 +2031,7 @@
       this.state.controlMode = this.state.controlMode === "filter" ? "walk" : "filter";
       this.keysDown.clear();
       this.updateModeUI();
+      this.syncProgressAndHUD();
     }
 
     updateModeUI() {
@@ -2201,6 +2252,7 @@
       this.closeHowToPlay();
       if (this.completeOverlayEl) this.completeOverlayEl.hidden = true;
       if (this.objectiveBannerEl) this.objectiveBannerEl.hidden = true;
+      if (this.hudObjectiveBarEl) this.hudObjectiveBarEl.hidden = true;
       if (this.menuEl) this.menuEl.hidden = false;
       if (this.shellEl) this.shellEl.classList.add("is-menu-open");
       this.resize();

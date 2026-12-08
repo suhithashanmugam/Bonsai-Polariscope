@@ -10,77 +10,94 @@
 
 <body>
   <div id="game-shell" class="game-shell is-menu-open">
-    <!-- Top Bar: Game Title & HUD -->
+    <!-- Top Bar: Game Title, Live Metrics & Objective Strip -->
     <header class="hud-bar" aria-label="Game status and HUD">
-      <div class="brand-group">
-        <div class="brand-emblem" aria-hidden="true"></div>
-        <div class="brand-text">
-          <h1 class="game-title">Bonsai Polariscope</h1>
-          <p class="game-meta">
-            <span class="meta-pill">G0648</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span>Adventure</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-difficulty">Hard</span>
-          </p>
+      <div class="hud-top-row">
+        <div class="brand-group">
+          <div class="brand-emblem" aria-hidden="true"></div>
+          <div class="brand-text">
+            <h1 class="game-title">Bonsai Polariscope</h1>
+            <p class="game-meta">
+              <span class="meta-pill">G0648</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>Adventure</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-difficulty">Hard</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <div class="hud-metrics" role="status" aria-live="polite">
+            <div class="hud-card hud-card-level">
+              <span class="hud-label">Level <strong id="hud-level" class="hud-level-num">01</strong></span>
+              <strong id="hud-level-name" class="hud-level-name">Zen Garden</strong>
+            </div>
+            <div id="hud-score-card" class="hud-card">
+              <span class="hud-label">Score</span>
+              <strong id="hud-score" class="hud-value">0000</strong>
+            </div>
+            <div id="hud-angle-card" class="hud-card hud-card-angle">
+              <span class="hud-label">Filter</span>
+              <strong id="hud-angle" class="hud-value">024°</strong>
+            </div>
+            <div id="hud-stress-card" class="hud-card hud-card-stress">
+              <span class="hud-label">Lines</span>
+              <strong id="hud-stress" class="hud-value">0 / 9</strong>
+            </div>
+            <div id="hud-bridges-card" class="hud-card hud-card-bridges">
+              <div class="hud-mini-head">
+                <span class="hud-label">Bridges</span>
+                <strong id="hud-bridges" class="hud-value">0 / 3</strong>
+              </div>
+              <div class="hud-mini-track" aria-hidden="true">
+                <div id="hud-bridges-fill" class="hud-mini-fill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="hud-nodes-card" class="hud-card hud-card-nodes" hidden>
+              <div class="hud-mini-head">
+                <span class="hud-label">Nodes</span>
+                <strong id="hud-nodes" class="hud-value">0 / 3</strong>
+              </div>
+              <div class="hud-mini-track" aria-hidden="true">
+                <div id="hud-nodes-fill" class="hud-mini-fill hud-mini-fill-node" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="hud-barrier-card" class="hud-card hud-card-barrier" data-phase="red">
+              <div class="hud-barrier-head">
+                <span class="hud-label">Barrier</span>
+                <span id="hud-barrier-dot" class="barrier-dot" aria-hidden="true"></span>
+              </div>
+              <strong id="hud-barrier" class="hud-value">Red</strong>
+              <div class="barrier-track" aria-hidden="true">
+                <div id="hud-barrier-fill" class="barrier-fill" style="width: 100%"></div>
+              </div>
+            </div>
+            <div class="hud-card hud-card-progress">
+              <div class="hud-progress-head">
+                <span class="hud-label">Progress</span>
+                <strong id="hud-progress-text" class="hud-value">0%</strong>
+              </div>
+              <div class="progress-track" aria-hidden="true">
+                <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-control-mode" class="hud-mode-btn" type="button"
+            aria-label="Toggle A/D and Left/Right mode between Filter Rotation and Walk">
+            Mode: Filter
+          </button>
+          <button id="btn-back-menu" class="hud-menu-btn" type="button" aria-label="Return to main menu">
+            Menu
+          </button>
         </div>
       </div>
 
-      <div class="hud-actions">
-        <div class="hud-metrics" role="status" aria-live="polite">
-          <div class="hud-card hud-card-level">
-            <span class="hud-label">Level</span>
-            <strong id="hud-level" class="hud-value">01</strong>
-            <span id="hud-level-name" class="hud-level-name">Zen Garden</span>
-          </div>
-          <div class="hud-card">
-            <span class="hud-label">Score</span>
-            <strong id="hud-score" class="hud-value">0000</strong>
-          </div>
-          <div id="hud-angle-card" class="hud-card hud-card-angle">
-            <span class="hud-label">Filter</span>
-            <strong id="hud-angle" class="hud-value">024°</strong>
-          </div>
-          <div id="hud-stress-card" class="hud-card hud-card-stress">
-            <span class="hud-label">Lines</span>
-            <strong id="hud-stress" class="hud-value">0 / 9</strong>
-          </div>
-          <div id="hud-bridges-card" class="hud-card hud-card-bridges">
-            <span class="hud-label">Bridges</span>
-            <strong id="hud-bridges" class="hud-value">0 / 3</strong>
-          </div>
-          <div id="hud-nodes-card" class="hud-card hud-card-nodes" hidden>
-            <span class="hud-label">Nodes</span>
-            <strong id="hud-nodes" class="hud-value">0 / 3</strong>
-          </div>
-          <div id="hud-barrier-card" class="hud-card hud-card-barrier" data-phase="red">
-            <div class="hud-barrier-head">
-              <span class="hud-label">Barrier</span>
-              <span id="hud-barrier-dot" class="barrier-dot" aria-hidden="true"></span>
-            </div>
-            <strong id="hud-barrier" class="hud-value">Red</strong>
-            <div class="barrier-track" aria-hidden="true">
-              <div id="hud-barrier-fill" class="barrier-fill" style="width: 100%"></div>
-            </div>
-          </div>
-          <div class="hud-card hud-card-progress">
-            <div class="hud-progress-head">
-              <span class="hud-label">Progress</span>
-              <strong id="hud-progress-text" class="hud-value">0%</strong>
-            </div>
-            <div class="progress-track" aria-hidden="true">
-              <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
-            </div>
-          </div>
-        </div>
-
-        <button id="btn-control-mode" class="hud-mode-btn" type="button"
-          aria-label="Toggle A/D and Left/Right mode between Filter Rotation and Walk">
-          Mode: Filter
-        </button>
-        <button id="btn-back-menu" class="hud-menu-btn" type="button" aria-label="Return to main menu">
-          Menu
-        </button>
+      <div id="hud-objective-bar" class="hud-objective-bar" role="status" aria-live="polite" hidden>
+        <span class="hud-obj-kicker">Objective</span>
+        <span id="hud-obj-stage" class="hud-obj-stage">Step 1 / 4</span>
+        <span id="hud-obj-text" class="hud-obj-text">Move near the crystal bridge to reveal stress lines.</span>
       </div>
     </header>
 
