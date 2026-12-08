@@ -40,6 +40,10 @@
             <span class="hud-label">Filter</span>
             <strong id="hud-angle" class="hud-value">024°</strong>
           </div>
+          <div id="hud-stress-card" class="hud-card hud-card-stress">
+            <span class="hud-label">Lines</span>
+            <strong id="hud-stress" class="hud-value">0 / 9</strong>
+          </div>
           <div class="hud-card hud-card-progress">
             <div class="hud-progress-head">
               <span class="hud-label">Progress</span>
@@ -51,7 +55,8 @@
           </div>
         </div>
 
-        <button id="btn-control-mode" class="hud-mode-btn" type="button" aria-label="Toggle A/D and Left/Right mode between Filter Rotation and Walk">
+        <button id="btn-control-mode" class="hud-mode-btn" type="button"
+          aria-label="Toggle A/D and Left/Right mode between Filter Rotation and Walk">
           Mode: Filter
         </button>
         <button id="btn-back-menu" class="hud-menu-btn" type="button" aria-label="Return to main menu">
@@ -140,14 +145,18 @@
               <span class="guide-num">02</span>
               <div>
                 <h4>Rotate the Polariscope</h4>
-                <p>Use <strong>A / D</strong>, <strong>← / →</strong>, <strong>Q / E</strong>, or <strong>Drag Lens / Mouse Wheel</strong> to rotate the dual optical filters and reveal hidden photoelastic stress lines.</p>
+                <p>Use <strong>A / D</strong>, <strong>← / →</strong>, <strong>Q / E</strong>, or <strong>Drag Lens /
+                    Mouse Wheel</strong> to rotate the dual optical filters and reveal hidden photoelastic stress lines.
+                </p>
               </div>
             </div>
             <div class="guide-step">
               <span class="guide-num">03</span>
               <div>
-                <h4>Explore &amp; Cross Safely</h4>
-                <p>Walk across terraces using <strong>W / S / ↑ / ↓</strong>, <strong>Click / Tap</strong>, or press <strong>Tab</strong> to switch <strong>WASD / Arrows</strong> between Filter and Walk mode.</p>
+                <h4>Activate &amp; Cross Safely</h4>
+                <p>Once all stress lines on a span glow in alignment, press <strong>Space</strong> or <strong>Click /
+                    Tap the Bridge</strong> to activate it, then walk across (press <strong>Tab</strong> to switch
+                  <strong>WASD / Arrows</strong> to Walk mode).</p>
               </div>
             </div>
           </div>
@@ -173,8 +182,13 @@
         <span class="hint-text">Move explorer</span>
       </div>
       <div class="hint-item">
+        <span class="key-badge">Space</span>
+        <span class="key-badge">Tap Span</span>
+        <span class="hint-text">Activate aligned bridge</span>
+      </div>
+      <div class="hint-item">
         <span class="key-badge">Tab</span>
-        <span class="hint-text">Switch Filter / 4-Way Walk mode</span>
+        <span class="hint-text">Switch Filter / Walk mode</span>
       </div>
     </footer>
   </div>

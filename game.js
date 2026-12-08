@@ -86,62 +86,92 @@
     stressColors: ["#6be4d2", "#a5e67a", "#f2c66d", "#e87ea1"],
   });
 
-  // All 5 adventure levels for the Level Selection grid & gameplay launch
+  // All 5 adventure levels with tailored tolerances & per-bridge stress-line puzzles
   const LEVELS = Object.freeze([
     {
       id: 1,
       name: "Dawn Moss Terrace",
-      spans: "3 Crystal Spans",
+      spans: "3 Spans · 9 Stress Lines",
       swatch: "#7fa872",
       skyTop: "#13221b",
       skyMid: "#1e372b",
       skyHorizon: "#2f5241",
       sunGlow: "rgba(232, 201, 145, 0.22)",
-      initialAngle: 0.42,
+      initialAngle: 0.14,
+      toleranceDeg: 16,
+      bridgeConfigs: [
+        { optimalDeg: 35, stressRatios: [0.22, 0.5, 0.78] },
+        { optimalDeg: 92, stressRatios: [0.2, 0.5, 0.8] },
+        { optimalDeg: 145, stressRatios: [0.24, 0.52, 0.78] },
+      ],
     },
     {
       id: 2,
       name: "Sakura Breeze Arch",
-      spans: "3 Crystal Spans",
+      spans: "3 Spans · 10 Stress Lines",
       swatch: "#e9a39b",
       skyTop: "#1a1f28",
       skyMid: "#29333c",
       skyHorizon: "#464952",
       sunGlow: "rgba(238, 179, 173, 0.25)",
-      initialAngle: 1.05,
+      initialAngle: 0.35,
+      toleranceDeg: 14,
+      bridgeConfigs: [
+        { optimalDeg: 58, stressRatios: [0.2, 0.5, 0.8] },
+        { optimalDeg: 118, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 164, stressRatios: [0.22, 0.52, 0.78] },
+      ],
     },
     {
       id: 3,
       name: "Maple Cascade Basin",
-      spans: "4 Crystal Spans",
+      spans: "3 Spans · 12 Stress Lines",
       swatch: "#e38c52",
       skyTop: "#1e1a18",
       skyMid: "#362b24",
       skyHorizon: "#594333",
       sunGlow: "rgba(232, 165, 98, 0.26)",
-      initialAngle: 1.82,
+      initialAngle: 0.95,
+      toleranceDeg: 12,
+      bridgeConfigs: [
+        { optimalDeg: 24, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 84, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 138, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+      ],
     },
     {
       id: 4,
       name: "Jade Lantern Cliff",
-      spans: "4 Crystal Spans",
+      spans: "3 Spans · 13 Stress Lines",
       swatch: "#6bc4a6",
       skyTop: "#0e2220",
       skyMid: "#183934",
       skyHorizon: "#28584e",
       sunGlow: "rgba(126, 224, 197, 0.24)",
-      initialAngle: 2.48,
+      initialAngle: 1.48,
+      toleranceDeg: 10,
+      bridgeConfigs: [
+        { optimalDeg: 48, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 106, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 158, stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+      ],
     },
     {
       id: 5,
       name: "Moonlit Sanctuary",
-      spans: "5 Crystal Spans",
+      spans: "3 Spans · 14 Stress Lines",
       swatch: "#dfb06d",
       skyTop: "#0c141d",
       skyMid: "#142433",
       skyHorizon: "#223b4a",
       sunGlow: "rgba(220, 228, 248, 0.22)",
-      initialAngle: 3.14,
+      initialAngle: 2.02,
+      toleranceDeg: 9,
+      bridgeConfigs: [
+        { optimalDeg: 18, stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { optimalDeg: 74, stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { optimalDeg: 132, stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+      ],
     },
   ]);
 
@@ -153,38 +183,11 @@
     { id: "t4", x: 995, y: 315, width: 225, height: 340, mossArch: 9 },
   ];
 
-  // Transparent crystal bridges spanning terrace gaps (optimalAngle prepares stress-line alignment)
+  // Transparent crystal bridges spanning terrace gaps (stress lines configured per level)
   const BRIDGES = [
-    {
-      id: "b1",
-      x1: 312,
-      y1: 474,
-      x2: 394,
-      y2: 426,
-      thickness: 14,
-      optimalAngle: 0.55,
-      stressPattern: [0.22, 0.48, 0.74],
-    },
-    {
-      id: "b2",
-      x1: 612,
-      y1: 424,
-      x2: 698,
-      y2: 372,
-      thickness: 14,
-      optimalAngle: 1.45,
-      stressPattern: [0.18, 0.39, 0.61, 0.84],
-    },
-    {
-      id: "b3",
-      x1: 926,
-      y1: 369,
-      x2: 1004,
-      y2: 322,
-      thickness: 14,
-      optimalAngle: 2.35,
-      stressPattern: [0.28, 0.56, 0.8],
-    },
+    { id: "b1", x1: 312, y1: 474, x2: 394, y2: 426, thickness: 14 },
+    { id: "b2", x1: 612, y1: 424, x2: 698, y2: 372, thickness: 14 },
+    { id: "b3", x1: 926, y1: 369, x2: 1004, y2: 322, thickness: 14 },
   ];
 
   // Multiple bonsai trees with natural asymmetric silhouettes across terraces
@@ -303,11 +306,22 @@
       this.scoreEl = document.getElementById("hud-score");
       this.angleEl = document.getElementById("hud-angle");
       this.angleCardEl = document.getElementById("hud-angle-card");
+      this.stressEl = document.getElementById("hud-stress");
+      this.stressCardEl = document.getElementById("hud-stress-card");
       this.progressTextEl = document.getElementById("hud-progress-text");
       this.progressFillEl = document.getElementById("hud-progress-fill");
     }
 
-    render({ level, score, progress, angleDegrees = 0, isRotating = false }) {
+    render({
+      level,
+      score,
+      progress,
+      angleDegrees = 0,
+      isRotating = false,
+      highlightedLines = 0,
+      totalLines = 9,
+      alignmentState = "idle",
+    }) {
       const clampedProgress = Math.max(0, Math.min(100, Math.round(progress)));
       this.levelEl.textContent = String(level).padStart(2, "0");
       this.scoreEl.textContent = String(score).padStart(4, "0");
@@ -316,6 +330,14 @@
       }
       if (this.angleCardEl) {
         this.angleCardEl.classList.toggle("is-rotating", Boolean(isRotating));
+        this.angleCardEl.classList.toggle("is-aligned", alignmentState === "aligned");
+        this.angleCardEl.classList.toggle("is-misaligned", alignmentState === "misaligned");
+      }
+      if (this.stressEl) {
+        this.stressEl.textContent = `${highlightedLines} / ${totalLines}`;
+      }
+      if (this.stressCardEl) {
+        this.stressCardEl.classList.toggle("is-aligned", alignmentState === "aligned");
       }
       this.progressTextEl.textContent = `${clampedProgress}%`;
       this.progressFillEl.style.width = `${clampedProgress}%`;
@@ -324,10 +346,10 @@
 
   /**
    * Garden navigation & solid obstacle collision helper derived from scene geometry
-   * (zero duplicate layout definitions).
+   * (zero duplicate layout definitions). Bridges unlock only once activated.
    */
   class GardenCollision {
-    constructor(terraces, bridges, trees, stones, plants) {
+    constructor(terraces, bridgeStates, trees, stones, plants) {
       this.walkZones = terraces.map((t) => ({
         minX: t.x + 12,
         maxX: t.x + t.width - 10,
@@ -335,13 +357,7 @@
         maxY: t.y + 20,
       }));
 
-      this.bridgeCorridors = bridges.map((b) => ({
-        x1: b.x1,
-        y1: b.y1,
-        x2: b.x2,
-        y2: b.y2,
-        halfWidth: 9.5,
-      }));
+      this.bridgeStates = bridgeStates;
 
       // Solid footprints for trees, terrace rocks, bamboo clumps, and terrace lantern
       this.obstacles = [];
@@ -381,13 +397,18 @@
       this.obstacles.push({ x: 1082, y: 313, rx: 10, ry: 5 });
     }
 
+    setBridgeStates(bridgeStates) {
+      this.bridgeStates = bridgeStates;
+    }
+
     isPointWalkable(x, y) {
       for (const z of this.walkZones) {
         if (x >= z.minX && x <= z.maxX && y >= z.minY && y <= z.maxY) {
           return true;
         }
       }
-      for (const b of this.bridgeCorridors) {
+      for (const b of this.bridgeStates) {
+        if (!b.activated) continue;
         const dx = b.x2 - b.x1;
         const dy = b.y2 - b.y1;
         const lenSq = dx * dx + dy * dy;
@@ -395,7 +416,7 @@
         if (t >= -0.06 && t <= 1.06) {
           const px = b.x1 + t * dx;
           const py = b.y1 + t * dy;
-          if (Math.hypot(x - px, y - py) <= b.halfWidth) {
+          if (Math.hypot(x - px, y - py) <= 9.5) {
             return true;
           }
         }
@@ -419,7 +440,8 @@
         }
       }
 
-      for (const b of this.bridgeCorridors) {
+      for (const b of this.bridgeStates) {
+        if (!b.activated) continue;
         const dx = b.x2 - b.x1;
         const dy = b.y2 - b.y1;
         const lenSq = dx * dx + dy * dy;
@@ -986,7 +1008,7 @@
       this.levelGridEl = document.getElementById("level-grid");
       this.modalEl = document.getElementById("how-to-play-modal");
 
-      // Initial foundation state (no full gameplay mechanics yet)
+      // Initial foundation & stress-line state across all 5 levels
       this.state = {
         screen: "menu",
         controlMode: "filter", // "filter": A/D & Left/Right rotate filters; "walk": 4-way movement
@@ -995,13 +1017,19 @@
         progress: 0,
         angleDegrees: Math.round((LEVELS[0].initialAngle * 180) / Math.PI),
         isRotating: false,
+        highlightedLines: 0,
+        totalLines: 9,
+        alignmentState: "idle",
         time: 0,
       };
+
+      this.bridgeStates = this.createBridgeStates(LEVELS[0]);
+      this.statusBanner = { text: "", tone: "info", timer: 0 };
 
       // Shared garden collider & miniature garden explorer starting on Terrace 1
       this.gardenCollider = new GardenCollision(
         TERRACES,
-        BRIDGES,
+        this.bridgeStates,
         BONSAI_TREES,
         STONES,
         DECORATIVE_PLANTS
@@ -1022,6 +1050,8 @@
         targetAngle: LEVELS[0].initialAngle,
         holdDuration: 0,
         isDraggingRotation: false,
+        dragMoved: false,
+        dragBridge: null,
         dragLastAngle: 0,
         rotationFeedback: 0,
         pointerActive: false,
@@ -1045,17 +1075,170 @@
       requestAnimationFrame((ts) => this.loop(ts));
     }
 
+    createBridgeStates(levelConfig) {
+      return BRIDGES.map((bridge, index) => {
+        const cfg = levelConfig.bridgeConfigs[index] || levelConfig.bridgeConfigs[0];
+        const dx = bridge.x2 - bridge.x1;
+        const dy = bridge.y2 - bridge.y1;
+
+        return {
+          ...bridge,
+          index,
+          optimalDeg: cfg.optimalDeg,
+          optimalAngle: (cfg.optimalDeg * Math.PI) / 180,
+          stressLines: cfg.stressRatios.map((ratio, lineIdx) => ({
+            ratio,
+            wx: bridge.x1 + dx * ratio,
+            wy: bridge.y1 + dy * ratio,
+            revealed: false,
+            highlighted: false,
+            glow: 0,
+            pulsePhase: lineIdx * 1.15,
+          })),
+          isInspected: false,
+          isAligned: false,
+          angularErrorDeg: 90,
+          rotateHint: "↻",
+          allHighlighted: false,
+          activated: false,
+          activateAnim: 0,
+          rejectFeedback: 0,
+        };
+      });
+    }
+
+    getPolariscopeFilterSpecs(lens) {
+      const { filterOffset, angle } = lens;
+      const scissorShift = Math.sin(angle) * 2.5;
+      return [
+        {
+          cx: -filterOffset - scissorShift,
+          cy: -3,
+          gridAngle: angle,
+          glowColor: PALETTE.lensCyan,
+          glassStart: "rgba(75, 232, 224, 0.18)",
+          glassEnd: "rgba(92, 162, 255, 0.1)",
+        },
+        {
+          cx: filterOffset + scissorShift,
+          cy: 3,
+          gridAngle: -angle * 0.65,
+          glowColor: PALETTE.lensViolet,
+          glassStart: "rgba(169, 120, 255, 0.18)",
+          glassEnd: "rgba(92, 162, 255, 0.1)",
+        },
+      ];
+    }
+
+    isPointInsidePolariscope(wx, wy) {
+      const { x, y, radius } = this.polariscope;
+      const filters = this.getPolariscopeFilterSpecs(this.polariscope);
+      const r = radius - 2;
+      return filters.some((f) => Math.hypot(wx - (x + f.cx), wy - (y + f.cy)) <= r);
+    }
+
+    findBridgeAtPoint(lx, ly) {
+      for (const b of this.bridgeStates) {
+        const dx = b.x2 - b.x1;
+        const dy = b.y2 - b.y1;
+        const lenSq = dx * dx + dy * dy;
+        const t = ((lx - b.x1) * dx + (ly - b.y1) * dy) / lenSq;
+        if (t >= -0.08 && t <= 1.08) {
+          const px = b.x1 + t * dx;
+          const py = b.y1 + t * dy;
+          if (Math.hypot(lx - px, ly - py) <= 22) {
+            return b;
+          }
+        }
+      }
+      return null;
+    }
+
+    showStatusBanner(text, tone = "info", duration = 2.6) {
+      this.statusBanner.text = text;
+      this.statusBanner.tone = tone;
+      this.statusBanner.timer = duration;
+    }
+
+    tryActivateBridge(preferredBridge = null) {
+      let target = preferredBridge;
+
+      if (!target) {
+        // Prefer currently inspected unactivated bridge, else closest unactivated bridge to player
+        target = this.bridgeStates.find((b) => !b.activated && b.isInspected) || null;
+        if (!target) {
+          let bestDist = Infinity;
+          for (const b of this.bridgeStates) {
+            if (b.activated) continue;
+            const mx = (b.x1 + b.x2) * 0.5;
+            const my = (b.y1 + b.y2) * 0.5;
+            const dist = Math.hypot(this.player.x - mx, this.player.y - my);
+            if (dist < bestDist && dist <= 185) {
+              bestDist = dist;
+              target = b;
+            }
+          }
+        }
+      }
+
+      if (!target || target.activated) return;
+
+      if (!target.allHighlighted) {
+        target.rejectFeedback = 1;
+        const remaining = target.stressLines.filter((l) => !l.highlighted).length;
+        this.showStatusBanner(
+          `Span ${target.index + 1} locked — reveal & align ${remaining} more stress line${remaining === 1 ? "" : "s"}!`,
+          "misaligned"
+        );
+        return;
+      }
+
+      target.activated = true;
+      target.activateAnim = 0.05;
+      this.state.score += 150;
+      const allActive = this.bridgeStates.every((b) => b.activated);
+      this.showStatusBanner(
+        allActive
+          ? "All Crystal Spans Activated! Sanctuary Path Complete (+150)"
+          : `Crystal Span ${target.index + 1} Activated! Safe to Cross (+150)`,
+        "aligned",
+        3.2
+      );
+      this.syncProgressAndHUD();
+    }
+
+    syncProgressAndHUD() {
+      let highlighted = 0;
+      let total = 0;
+      let activatedCount = 0;
+
+      for (const b of this.bridgeStates) {
+        total += b.stressLines.length;
+        highlighted += b.stressLines.filter((l) => l.highlighted).length;
+        if (b.activated) activatedCount += 1;
+      }
+
+      const denom = total + this.bridgeStates.length * 2;
+      const progress = denom > 0 ? ((highlighted + activatedCount * 2) / denom) * 100 : 0;
+
+      let alignmentState = "idle";
+      const inspectedUnactivated = this.bridgeStates.find((b) => b.isInspected && !b.activated);
+      if (inspectedUnactivated) {
+        alignmentState = inspectedUnactivated.isAligned ? "aligned" : "misaligned";
+      } else if (this.bridgeStates.some((b) => b.isInspected && b.isAligned)) {
+        alignmentState = "aligned";
+      }
+
+      this.state.highlightedLines = highlighted;
+      this.state.totalLines = total;
+      this.state.progress = progress;
+      this.state.alignmentState = alignmentState;
+      this.hud.render(this.state);
+    }
+
     getNormalizedAngleDegrees() {
       const raw = Math.round(((this.polariscope.angle * 180) / Math.PI) % 360);
       return ((raw % 360) + 360) % 360;
-    }
-
-    /**
-     * Polarization alignment metric (0..1) prepared for future stress-line
-     * highlighting and bridge stabilization mechanics.
-     */
-    getFilterAlignment(targetAngleRad) {
-      return Math.abs(Math.cos(this.polariscope.angle - targetAngleRad));
     }
 
     isPointOnPolariscope(lx, ly) {
@@ -1105,6 +1288,10 @@
 
     startLevel(levelNumber) {
       const targetLevel = LEVELS.find((lvl) => lvl.id === levelNumber) || LEVELS[0];
+      this.bridgeStates = this.createBridgeStates(targetLevel);
+      this.gardenCollider.setBridgeStates(this.bridgeStates);
+      this.statusBanner = { text: "", tone: "info", timer: 0 };
+
       this.state.screen = "playing";
       this.state.level = targetLevel.id;
       this.state.score = 0;
@@ -1113,14 +1300,16 @@
       this.polariscope.targetAngle = targetLevel.initialAngle;
       this.polariscope.holdDuration = 0;
       this.polariscope.isDraggingRotation = false;
+      this.polariscope.dragMoved = false;
+      this.polariscope.dragBridge = null;
       this.polariscope.rotationFeedback = 0;
       this.polariscope.pointerActive = false;
       this.state.angleDegrees = this.getNormalizedAngleDegrees();
       this.state.isRotating = false;
       this.player.x = 222;
       this.player.y = 479;
-      this.polariscope.x = this.player.x + 76;
-      this.polariscope.y = this.player.y - 54;
+      this.polariscope.x = this.player.x + 60;
+      this.polariscope.y = this.player.y - 38;
       this.polariscope.targetX = this.polariscope.x;
       this.polariscope.targetY = this.polariscope.y;
       this.player.vx = 0;
@@ -1135,7 +1324,7 @@
       if (this.shellEl) this.shellEl.classList.remove("is-menu-open");
 
       this.updateModeUI();
-      this.hud.render(this.state);
+      this.syncProgressAndHUD();
       this.resize();
     }
 
@@ -1194,6 +1383,9 @@
           if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
             e.preventDefault();
           }
+          if ((key === " " || key === "enter") && !e.repeat) {
+            this.tryActivateBridge();
+          }
           this.keysDown.add(key);
         }
       });
@@ -1236,6 +1428,9 @@
             Math.sin(curAngle - this.polariscope.dragLastAngle),
             Math.cos(curAngle - this.polariscope.dragLastAngle)
           );
+          if (Math.abs(delta) > 0.012) {
+            this.polariscope.dragMoved = true;
+          }
           this.polariscope.targetAngle += delta;
           this.polariscope.dragLastAngle = curAngle;
           this.polariscope.rotationFeedback = 1;
@@ -1248,14 +1443,24 @@
       this.canvas.addEventListener("pointerdown", (e) => {
         if (this.state.screen !== "playing") return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
+        const clickedBridge = this.findBridgeAtPoint(lx, ly);
 
         // Dragging on the polariscope instrument (or right-click drag) rotates filters without moving player
         if (e.button === 2 || this.isPointOnPolariscope(lx, ly)) {
           this.polariscope.isDraggingRotation = true;
+          this.polariscope.dragMoved = false;
+          this.polariscope.dragBridge = clickedBridge;
           this.polariscope.dragLastAngle = Math.atan2(ly - this.polariscope.y, lx - this.polariscope.x);
           this.polariscope.pointerActive = true;
           this.polariscope.targetX = this.polariscope.x;
           this.polariscope.targetY = this.polariscope.y;
+          return;
+        }
+
+        // Clicking an unactivated bridge activates it if aligned, or shows locked feedback
+        if (clickedBridge && !clickedBridge.activated) {
+          updatePointerPosition(lx, ly);
+          this.tryActivateBridge(clickedBridge);
           return;
         }
 
@@ -1264,7 +1469,16 @@
       });
 
       const endRotationDrag = () => {
+        if (
+          this.polariscope.isDraggingRotation &&
+          !this.polariscope.dragMoved &&
+          this.polariscope.dragBridge &&
+          !this.polariscope.dragBridge.activated
+        ) {
+          this.tryActivateBridge(this.polariscope.dragBridge);
+        }
         this.polariscope.isDraggingRotation = false;
+        this.polariscope.dragBridge = null;
       };
       window.addEventListener("pointerup", endRotationDrag);
       window.addEventListener("pointercancel", endRotationDrag);
@@ -1380,7 +1594,16 @@
         this.polariscope.rotationFeedback = Math.max(0, this.polariscope.rotationFeedback - dt * 2.8);
       }
 
-      // Sync HUD Filter Angle display whenever angle or active rotation state changes
+      // Evaluate hidden stress line highlighting, alignment feedback & bridge animations
+      if (this.state.screen === "playing") {
+        this.updateStressLines(dt);
+      }
+
+      if (this.statusBanner.timer > 0) {
+        this.statusBanner.timer = Math.max(0, this.statusBanner.timer - dt);
+      }
+
+      // Sync HUD Filter Angle & stress tracking
       const newDegrees = this.getNormalizedAngleDegrees();
       const newRotatingFlag = this.polariscope.rotationFeedback > 0.06;
       if (
@@ -1389,7 +1612,7 @@
       ) {
         this.state.angleDegrees = newDegrees;
         this.state.isRotating = newRotatingFlag;
-        this.hud.render(this.state);
+        this.syncProgressAndHUD();
       }
 
       // Position polariscope clearly near the player when idle, or over middle bridge on Menu
@@ -1397,12 +1620,12 @@
         if (this.state.screen === "playing") {
           const facingOffset =
             this.player.facing === "left"
-              ? { x: -78, y: -52 }
+              ? { x: -60, y: -38 }
               : this.player.facing === "up"
-                ? { x: 0, y: -82 }
+                ? { x: 0, y: -74 }
                 : this.player.facing === "down"
-                  ? { x: 46, y: -44 }
-                  : { x: 78, y: -52 };
+                  ? { x: 42, y: -38 }
+                  : { x: 60, y: -38 };
 
           const hoverBob = Math.sin(this.state.time * 1.6) * 4;
           this.polariscope.targetX = Math.max(
@@ -1422,6 +1645,76 @@
       const ease = 1 - Math.exp(-dt * 7);
       this.polariscope.x += (this.polariscope.targetX - this.polariscope.x) * ease;
       this.polariscope.y += (this.polariscope.targetY - this.polariscope.y) * ease;
+    }
+
+    updateStressLines(dt) {
+      const levelCfg = this.getActiveLevelConfig();
+      const polarDeg = this.getNormalizedAngleDegrees() % 180;
+      let stateChanged = false;
+
+      for (const b of this.bridgeStates) {
+        const midX = (b.x1 + b.x2) * 0.5;
+        const midY = (b.y1 + b.y2) * 0.5;
+
+        let diff = ((polarDeg - b.optimalDeg) % 180 + 180) % 180;
+        if (diff > 90) diff -= 180;
+
+        b.angularErrorDeg = Math.round(Math.abs(diff));
+        b.rotateHint = diff > 0 ? "↺" : "↻";
+
+        let anyLineInside = false;
+        for (const line of b.stressLines) {
+          if (this.isPointInsidePolariscope(line.wx, line.wy)) {
+            anyLineInside = true;
+            if (!line.revealed) {
+              line.revealed = true;
+            }
+          }
+        }
+
+        b.isInspected = anyLineInside || this.isPointInsidePolariscope(midX, midY);
+        const wasAligned = b.isAligned;
+        b.isAligned = b.isInspected && b.angularErrorDeg <= levelCfg.toleranceDeg;
+        if (b.isAligned !== wasAligned) {
+          stateChanged = true;
+        }
+
+        for (const line of b.stressLines) {
+          const inside = this.isPointInsidePolariscope(line.wx, line.wy);
+          if (inside && b.isAligned && !line.highlighted) {
+            line.highlighted = true;
+            this.state.score += 25;
+            stateChanged = true;
+          }
+
+          const targetGlow = line.highlighted ? 1 : inside ? 0.5 : line.revealed ? 0.22 : 0;
+          line.glow += (targetGlow - line.glow) * (1 - Math.exp(-dt * 10));
+        }
+
+        const nowAll = b.stressLines.every((l) => l.highlighted);
+        if (nowAll && !b.allHighlighted) {
+          b.allHighlighted = true;
+          stateChanged = true;
+          this.showStatusBanner(
+            `Span ${b.index + 1} Stress Lines Highlighted! Press Space or Tap Span to Activate`,
+            "aligned",
+            3.0
+          );
+        } else {
+          b.allHighlighted = nowAll;
+        }
+
+        if (b.activated && b.activateAnim < 1) {
+          b.activateAnim = Math.min(1, b.activateAnim + dt * 2.2);
+        }
+        if (b.rejectFeedback > 0) {
+          b.rejectFeedback = Math.max(0, b.rejectFeedback - dt * 2.4);
+        }
+      }
+
+      if (stateChanged) {
+        this.syncProgressAndHUD();
+      }
     }
 
     render() {
@@ -1446,8 +1739,8 @@
       this.drawMistLayer(ctx);
       this.drawDistantGardenLantern(ctx, 646, 596, 0.85);
 
-      // Bridges behind/between terraces
-      for (const bridge of BRIDGES) {
+      // Bridges behind/between terraces (using live bridgeStates)
+      for (const bridge of this.bridgeStates) {
         this.drawCrystalBridge(ctx, bridge, false);
       }
 
@@ -1496,11 +1789,16 @@
       // Drifting petals / fireflies
       this.particles.draw(ctx);
 
-      // Basic polariscope optical lens visual revealing hidden bridge stress lines
+      // Polariscope optical lens visual revealing hidden bridge stress lines
       this.drawPolariscopeVisual(ctx, this.polariscope);
 
       // Subtle foreground corner framing (kept away from gameplay terraces & bridges)
       this.drawForegroundScenery(ctx);
+
+      // Non-intrusive alignment / bridge activation status pill
+      if (this.state.screen === "playing") {
+        this.drawStatusBanner(ctx);
+      }
 
       ctx.restore();
       ctx.restore();
@@ -1817,56 +2115,145 @@
       ctx.restore();
     }
 
-    drawCrystalBridge(ctx, bridge, revealStress) {
-      const { x1, y1, x2, y2, thickness, stressPattern } = bridge;
+    drawCrystalBridge(ctx, bridge, insideLens) {
+      const {
+        x1,
+        y1,
+        x2,
+        y2,
+        thickness,
+        stressLines,
+        isAligned,
+        allHighlighted,
+        activated,
+        activateAnim,
+        rejectFeedback,
+      } = bridge;
       const dx = x2 - x1;
       const dy = y2 - y1;
       const len = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
+      const t = this.state.time;
 
       ctx.save();
       ctx.translate(x1, y1);
       ctx.rotate(angle);
 
-      // Transparent crystal bridge body
-      ctx.fillStyle = revealStress ? "rgba(176, 240, 232, 0.36)" : PALETTE.bridgeGlass;
-      ctx.strokeStyle = revealStress ? "rgba(218, 255, 248, 0.85)" : PALETTE.bridgeEdge;
-      ctx.lineWidth = 1.5;
+      // Transparent crystal bridge body (evolves visually from dormant -> ready -> activated)
+      if (rejectFeedback > 0.05) {
+        ctx.fillStyle = `rgba(232, 110, 106, ${0.28 + rejectFeedback * 0.25})`;
+        ctx.strokeStyle = `rgba(245, 160, 152, ${0.65 + rejectFeedback * 0.35})`;
+      } else if (activated) {
+        ctx.fillStyle = "rgba(122, 232, 198, 0.36)";
+        ctx.strokeStyle = "rgba(223, 248, 224, 0.92)";
+      } else if (allHighlighted) {
+        const readyPulse = 0.55 + Math.sin(t * 4.5) * 0.25;
+        ctx.fillStyle = `rgba(107, 228, 168, ${0.22 + readyPulse * 0.14})`;
+        ctx.strokeStyle = `rgba(165, 245, 200, ${0.7 + readyPulse * 0.25})`;
+      } else {
+        ctx.fillStyle = insideLens ? "rgba(176, 240, 232, 0.34)" : PALETTE.bridgeGlass;
+        ctx.strokeStyle = insideLens ? "rgba(218, 255, 248, 0.85)" : PALETTE.bridgeEdge;
+      }
+      ctx.lineWidth = activated || allHighlighted ? 2 : 1.5;
 
       ctx.beginPath();
       ctx.roundRect(0, -thickness * 0.5, len, thickness, 4);
       ctx.fill();
       ctx.stroke();
 
-      // Subtle anchor brackets on both terrace ends
-      ctx.fillStyle = PALETTE.bridgeMount;
+      // Activation wave sweep along newly stabilized span
+      if (activated && activateAnim < 1) {
+        const waveX = len * activateAnim;
+        const waveGrad = ctx.createLinearGradient(waveX - 24, 0, waveX + 24, 0);
+        waveGrad.addColorStop(0, "rgba(255, 245, 185, 0)");
+        waveGrad.addColorStop(0.5, "rgba(255, 245, 185, 0.78)");
+        waveGrad.addColorStop(1, "rgba(255, 245, 185, 0)");
+        ctx.fillStyle = waveGrad;
+        ctx.fillRect(0, -thickness * 0.5, len, thickness);
+      }
+
+      // Anchor brackets on both terrace ends
+      ctx.fillStyle = activated ? PALETTE.lensRim : PALETTE.bridgeMount;
       ctx.fillRect(-3, -thickness * 0.65, 8, thickness * 1.3);
       ctx.fillRect(len - 5, -thickness * 0.65, 8, thickness * 1.3);
 
-      // Stress lines: barely hinted normally, modulated by polarization alignment inside lens
-      const alignment = revealStress ? this.getFilterAlignment(bridge.optimalAngle) : 0;
-      stressPattern.forEach((ratio, idx) => {
-        const sx = len * ratio;
-        if (!revealStress) {
-          ctx.strokeStyle = "rgba(215, 245, 240, 0.14)";
-          ctx.lineWidth = 1;
-        } else {
-          const count = PALETTE.stressColors.length;
-          const step = Math.floor(this.polariscope.angle * 2);
-          const colorIdx = (((idx + step) % count) + count) % count;
-          ctx.strokeStyle = PALETTE.stressColors[colorIdx];
-          ctx.globalAlpha = 0.42 + alignment * 0.58;
-          ctx.lineWidth = 1.6 + alignment * 1.4;
+      // Hidden / revealed / highlighted stress lines across the crystal span
+      stressLines.forEach((line, idx) => {
+        const sx = len * line.ratio;
+        const glow = line.glow;
+        const isLineAligned = line.highlighted || (insideLens && isAligned);
+
+        if (!insideLens && !line.highlighted && glow < 0.05) {
+          // Hidden stress line under normal light
+          ctx.strokeStyle = "rgba(215, 245, 240, 0.07)";
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(sx - 5, -thickness * 0.42);
+          ctx.quadraticCurveTo(sx + 2, 0, sx - 3, thickness * 0.42);
+          ctx.stroke();
+          return;
         }
 
-        ctx.beginPath();
-        ctx.moveTo(sx - 6, -thickness * 0.45);
-        ctx.quadraticCurveTo(sx + 3, 0, sx - 4, thickness * 0.45);
-        ctx.stroke();
+        if (isLineAligned) {
+          // Smooth glowing cyan-emerald-gold highlight effect
+          const pulse = 0.75 + Math.sin(t * 4.2 + line.pulsePhase) * 0.25;
+          const intensity = Math.max(glow, insideLens ? 0.85 : 0.7) * pulse;
+          const colorIdx = idx % PALETTE.stressColors.length;
+
+          // Outer glow halo
+          ctx.strokeStyle = `rgba(107, 238, 198, ${0.38 * intensity})`;
+          ctx.lineWidth = 6.2;
+          ctx.beginPath();
+          ctx.moveTo(sx - 6, -thickness * 0.48);
+          ctx.quadraticCurveTo(sx + 3.5, 0, sx - 4, thickness * 0.48);
+          ctx.stroke();
+
+          // Luminous inner fracture core
+          ctx.strokeStyle = line.highlighted ? "#b8ffe3" : PALETTE.stressColors[colorIdx];
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+
+          // Crisp highlight node points on top & bottom rim
+          ctx.fillStyle = "#f4f7d8";
+          ctx.beginPath();
+          ctx.arc(sx - 6, -thickness * 0.46, 1.8, 0, Math.PI * 2);
+          ctx.arc(sx - 4, thickness * 0.46, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (insideLens || glow > 0.05) {
+          // Incorrect alignment feedback: warning amber-coral restless shimmer
+          const jitter = insideLens ? Math.sin(t * 19 + idx * 2) * 1.1 : 0;
+          const alpha = insideLens ? 0.82 : glow * 0.65;
+          ctx.strokeStyle = `rgba(236, 124, 114, ${alpha})`;
+          ctx.lineWidth = insideLens ? 2.2 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx - 6 + jitter, -thickness * 0.45);
+          ctx.quadraticCurveTo(sx + 3 - jitter, 0, sx - 4 + jitter, thickness * 0.45);
+          ctx.stroke();
+        }
       });
-      ctx.globalAlpha = 1;
 
       ctx.restore();
+
+      // Floating prompt on ready-to-activate bridges (drawn horizontally upright)
+      if (!insideLens && this.state.screen === "playing" && allHighlighted && !activated) {
+        const mx = (x1 + x2) * 0.5;
+        const my = (y1 + y2) * 0.5 - 24;
+        ctx.save();
+        ctx.fillStyle = "rgba(17, 32, 24, 0.9)";
+        ctx.strokeStyle = "#6be4a8";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(mx - 54, my - 10, 108, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#b8fbd8";
+        ctx.font = "600 10px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SPACE · ACTIVATE", mx, my);
+        ctx.restore();
+      }
     }
 
     drawBonsaiTree(ctx, { x, y, scale, palette, potColor, trunkPoints, pads, blossomSpecks }) {
@@ -2227,27 +2614,9 @@
     }
 
     drawPolariscopeVisual(ctx, lens) {
-      const { x, y, radius, filterOffset, angle, rotationFeedback } = lens;
+      const { x, y, radius, angle, rotationFeedback } = lens;
       const scissorShift = Math.sin(angle) * 2.5;
-      const filters = [
-        {
-          cx: -filterOffset - scissorShift,
-          cy: -3,
-          gridAngle: angle,
-          glowColor: PALETTE.lensCyan,
-          glassStart: "rgba(75, 232, 224, 0.18)",
-          glassEnd: "rgba(92, 162, 255, 0.1)",
-        },
-        {
-          cx: filterOffset + scissorShift,
-          cy: 3,
-          gridAngle: -angle * 0.65,
-          glowColor: PALETTE.lensViolet,
-          glassStart: "rgba(169, 120, 255, 0.18)",
-          glassEnd: "rgba(92, 162, 255, 0.1)",
-        },
-      ];
-
+      const filters = this.getPolariscopeFilterSpecs(lens);
       const feedbackBoost = rotationFeedback * 0.18;
 
       // 1. Subtle cyan, blue & violet optical aura around the dual filters
@@ -2297,7 +2666,7 @@
       ctx.restore();
 
       // Photoelastic bridge stress lines revealed inside either optical filter
-      for (const bridge of BRIDGES) {
+      for (const bridge of this.bridgeStates) {
         this.drawCrystalBridge(ctx, bridge, true);
       }
 
@@ -2340,6 +2709,59 @@
       ctx.textBaseline = "middle";
       ctx.fillText(`θ ${String(degrees).padStart(3, "0")}°`, 0, radius + 26);
 
+      // Clear alignment feedback pill above the polariscope when inspecting an unactivated bridge
+      if (this.state.screen === "playing") {
+        const inspected = this.bridgeStates.find((b) => b.isInspected && !b.activated);
+        if (inspected) {
+          const isOk = inspected.isAligned;
+          const label = isOk
+            ? "ALIGNED ✓"
+            : `MISALIGNED · Δ${inspected.angularErrorDeg}° ${inspected.rotateHint}`;
+          const pillW = isOk ? 82 : 124;
+
+          ctx.fillStyle = "rgba(16, 28, 22, 0.9)";
+          ctx.strokeStyle = isOk ? "#6be4a8" : "#e87e7a";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(-pillW * 0.5, -radius - 26, pillW, 20, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isOk ? "#b8fbd8" : "#f7bdb8";
+          ctx.font = "600 10.5px 'Segoe UI', sans-serif";
+          ctx.fillText(label, 0, -radius - 15.5);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    drawStatusBanner(ctx) {
+      if (this.statusBanner.timer <= 0 || !this.statusBanner.text) return;
+      const alpha = Math.min(1, this.statusBanner.timer / 0.45);
+      const isOk = this.statusBanner.tone === "aligned";
+      const isWarn = this.statusBanner.tone === "misaligned";
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "600 12px 'Segoe UI', sans-serif";
+      const textWidth = ctx.measureText(this.statusBanner.text).width;
+      const boxW = Math.min(LOGICAL_WIDTH - 80, textWidth + 30);
+      const x = LOGICAL_WIDTH * 0.5;
+      const y = 30;
+
+      ctx.fillStyle = "rgba(16, 28, 22, 0.9)";
+      ctx.strokeStyle = isOk ? "#6be4a8" : isWarn ? "#e87e7a" : PALETTE.lensRim;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(x - boxW * 0.5, y - 14, boxW, 28, 999);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isOk ? "#b8fbd8" : isWarn ? "#f7bdb8" : "#f4efe4";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.statusBanner.text, x, y + 0.5);
       ctx.restore();
     }
 

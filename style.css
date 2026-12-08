@@ -224,7 +224,8 @@ body {
   transition: width 0.25s ease;
 }
 
-.hud-card-angle {
+.hud-card-angle,
+.hud-card-stress {
   min-width: 78px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -236,6 +237,26 @@ body {
 
 .hud-card-angle.is-rotating .hud-value {
   color: #b8f7ef;
+}
+
+.hud-card-angle.is-aligned,
+.hud-card-stress.is-aligned {
+  border-color: #6be4a8;
+  box-shadow: 0 0 12px rgba(107, 228, 168, 0.3);
+}
+
+.hud-card-angle.is-aligned .hud-value,
+.hud-card-stress.is-aligned .hud-value {
+  color: #b8fbd8;
+}
+
+.hud-card-angle.is-misaligned {
+  border-color: rgba(232, 126, 122, 0.72);
+  box-shadow: 0 0 10px rgba(232, 126, 122, 0.22);
+}
+
+.hud-card-angle.is-misaligned .hud-value {
+  color: #f6b3ae;
 }
 
 .hud-mode-btn,
@@ -908,7 +929,7 @@ body {
   .hud-metrics {
     flex: 1 1 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;
   }
 
@@ -952,6 +973,10 @@ body {
 
   .hud-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hud-card-progress {
+    grid-column: 1 / -1;
   }
 
   .game-meta {
