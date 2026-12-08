@@ -307,17 +307,191 @@
   }
 
   /**
+   * Garden navigation & solid obstacle collision helper derived from scene geometry
+   * (zero duplicate layout definitions).
+   */
+  class GardenCollision {
+    constructor(terraces, bridges, trees, stones, plants) {
+      this.walkZones = terraces.map((t) => ({
+        minX: t.x + 12,
+        maxX: t.x + t.width - 10,
+        minY: t.y - 12,
+        maxY: t.y + 20,
+      }));
+
+      this.bridgeCorridors = bridges.map((b) => ({
+        x1: b.x1,
+        y1: b.y1,
+        x2: b.x2,
+        y2: b.y2,
+        halfWidth: 9.5,
+      }));
+
+      // Solid footprints for trees, terrace rocks, bamboo clumps, and terrace lantern
+      this.obstacles = [];
+
+      for (const tree of trees) {
+        this.obstacles.push({
+          x: tree.x,
+          y: tree.y - 1,
+          rx: tree.potColor ? 31 * tree.scale : 16 * tree.scale,
+          ry: 6.5 * tree.scale,
+        });
+      }
+
+      for (const stone of stones) {
+        if (stone.y < 520) {
+          this.obstacles.push({
+            x: stone.x,
+            y: stone.y - 2,
+            rx: stone.rx * 0.82,
+            ry: Math.max(4.5, stone.ry * 0.42),
+          });
+        }
+      }
+
+      for (const plant of plants) {
+        if (plant.kind === "bamboo") {
+          this.obstacles.push({
+            x: plant.x + 7,
+            y: plant.y - 1,
+            rx: 12,
+            ry: 5,
+          });
+        }
+      }
+
+      // Terrace 4 stone lantern base
+      this.obstacles.push({ x: 1082, y: 313, rx: 10, ry: 5 });
+    }
+
+    isPointWalkable(x, y) {
+      for (const z of this.walkZones) {
+        if (x >= z.minX && x <= z.maxX && y >= z.minY && y <= z.maxY) {
+          return true;
+        }
+      }
+      for (const b of this.bridgeCorridors) {
+        const dx = b.x2 - b.x1;
+        const dy = b.y2 - b.y1;
+        const lenSq = dx * dx + dy * dy;
+        const t = ((x - b.x1) * dx + (y - b.y1) * dy) / lenSq;
+        if (t >= -0.06 && t <= 1.06) {
+          const px = b.x1 + t * dx;
+          const py = b.y1 + t * dy;
+          if (Math.hypot(x - px, y - py) <= b.halfWidth) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    projectToNearestWalkable(x, y) {
+      let bestX = x;
+      let bestY = y;
+      let bestDist = Infinity;
+
+      for (const z of this.walkZones) {
+        const cx = Math.max(z.minX, Math.min(z.maxX, x));
+        const cy = Math.max(z.minY, Math.min(z.maxY, y));
+        const d = Math.hypot(x - cx, y - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+
+      for (const b of this.bridgeCorridors) {
+        const dx = b.x2 - b.x1;
+        const dy = b.y2 - b.y1;
+        const lenSq = dx * dx + dy * dy;
+        const t = Math.max(0, Math.min(1, ((x - b.x1) * dx + (y - b.y1) * dy) / lenSq));
+        const cx = b.x1 + t * dx;
+        const cy = b.y1 + t * dy;
+        const d = Math.hypot(x - cx, y - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+
+      return { x: bestX, y: bestY, distance: bestDist };
+    }
+
+    resolveMovement(prevX, prevY, nextX, nextY) {
+      // Clamp to overall logical garden frame first
+      let rx = Math.max(40, Math.min(LOGICAL_WIDTH - 40, nextX));
+      let ry = Math.max(260, Math.min(LOGICAL_HEIGHT - 40, nextY));
+
+      // Keep explorer inside walkable terraces & crystal bridges with smooth wall/bridge sliding
+      if (!this.isPointWalkable(rx, ry)) {
+        const slideX = this.isPointWalkable(rx, prevY);
+        const slideY = this.isPointWalkable(prevX, ry);
+
+        if (slideX) {
+          ry = prevY;
+        } else if (slideY) {
+          rx = prevX;
+        } else {
+          // Smoothly guide along diagonal bridge slopes when stepping sideways onto/along spans
+          const projected = this.projectToNearestWalkable(rx, ry);
+          if (projected.distance <= 14) {
+            rx = projected.x;
+            ry = projected.y;
+          } else {
+            rx = prevX;
+            ry = prevY;
+          }
+        }
+      }
+
+      // Resolve solid obstacle collisions (trees, rocks, bamboo, lantern) with smooth push-out
+      const playerRx = 9;
+      const playerRy = 4.2;
+      for (const obs of this.obstacles) {
+        const sumRx = obs.rx + playerRx;
+        const sumRy = obs.ry + playerRy;
+        const dx = rx - obs.x;
+        const dy = ry - obs.y;
+        const nx = dx / sumRx;
+        const ny = dy / sumRy;
+        const normDist = Math.hypot(nx, ny);
+
+        if (normDist < 1) {
+          const pushX = normDist > 0.0001 ? (nx / normDist) * sumRx : 0;
+          const pushY = normDist > 0.0001 ? (ny / normDist) * sumRy : sumRy;
+          const candidateX = obs.x + pushX;
+          const candidateY = obs.y + pushY;
+
+          if (this.isPointWalkable(candidateX, candidateY)) {
+            rx = candidateX;
+            ry = candidateY;
+          } else {
+            rx = prevX;
+            ry = prevY;
+          }
+        }
+      }
+
+      return { x: rx, y: ry };
+    }
+  }
+
+  /**
    * Miniature Garden Explorer character with smooth 4-directional walking,
    * idle breathing/blinking, swaying accessories, and soft ground shadow.
    */
   class PlayerCharacter {
-    constructor(x, y, bounds) {
+    constructor(x, y, collider) {
       this.x = x;
       this.y = y;
       this.vx = 0;
       this.vy = 0;
-      this.speed = 115;
-      this.bounds = bounds;
+      this.speed = 132;
+      this.collider = collider;
       this.facing = "right";
       this.walkBlend = 0;
       this.walkPhase = 0;
@@ -326,10 +500,10 @@
     }
 
     setTarget(x, y) {
-      this.targetPoint = {
-        x: Math.max(this.bounds.minX, Math.min(this.bounds.maxX, x)),
-        y: Math.max(this.bounds.minY, Math.min(this.bounds.maxY, y)),
-      };
+      const projected = this.collider.projectToNearestWalkable(x, y);
+      if (projected.distance <= 28) {
+        this.targetPoint = { x: projected.x, y: projected.y };
+      }
     }
 
     update(dt, inputAxes) {
@@ -338,14 +512,14 @@
       let dirX = inputAxes.x;
       let dirY = inputAxes.y;
 
-      // Keyboard input cancels tap-to-walk target
+      // Keyboard input cancels click/tap-to-walk target
       if (dirX !== 0 || dirY !== 0) {
         this.targetPoint = null;
       } else if (this.targetPoint) {
         const dx = this.targetPoint.x - this.x;
         const dy = this.targetPoint.y - this.y;
         const dist = Math.hypot(dx, dy);
-        if (dist > 4) {
+        if (dist > 4.5) {
           dirX = dx / dist;
           dirY = dy / dist;
         } else {
@@ -358,21 +532,30 @@
       const normY = mag > 1 ? dirY / mag : dirY;
 
       const targetVx = normX * this.speed;
-      const targetVy = normY * (this.speed * 0.58); // Isometric depth foreshortening
+      const targetVy = normY * (this.speed * 0.62); // Isometric terrace depth ratio
 
-      // Smooth acceleration & deceleration transitions
-      const accel = 1 - Math.exp(-dt * 11);
+      // Responsive acceleration & smooth stop easing
+      const accel = 1 - Math.exp(-dt * 15);
       this.vx += (targetVx - this.vx) * accel;
       this.vy += (targetVy - this.vy) * accel;
 
-      this.x = Math.max(this.bounds.minX, Math.min(this.bounds.maxX, this.x + this.vx * dt));
-      this.y = Math.max(this.bounds.minY, Math.min(this.bounds.maxY, this.y + this.vy * dt));
+      const prevX = this.x;
+      const prevY = this.y;
+      const resolved = this.collider.resolveMovement(
+        prevX,
+        prevY,
+        prevX + this.vx * dt,
+        prevY + this.vy * dt
+      );
 
-      const currentSpeed = Math.hypot(this.vx, this.vy);
-      const isMoving = currentSpeed > 6;
+      this.x = resolved.x;
+      this.y = resolved.y;
 
-      // Update 4-way facing smoothly based on dominant velocity axis
-      if (isMoving) {
+      // Measure actual displacement so pressing into an obstacle settles smoothly to idle
+      const actualSpeed = dt > 0 ? Math.hypot(this.x - prevX, this.y - prevY) / dt : 0;
+      const desiredSpeed = Math.hypot(this.vx, this.vy);
+
+      if (desiredSpeed > 8) {
         if (Math.abs(this.vx) >= Math.abs(this.vy) * 1.15) {
           this.facing = this.vx >= 0 ? "right" : "left";
         } else {
@@ -380,12 +563,30 @@
         }
       }
 
-      const blendTarget = isMoving ? Math.min(1, currentSpeed / this.speed) : 0;
-      this.walkBlend += (blendTarget - this.walkBlend) * (1 - Math.exp(-dt * 12));
+      // Cancel tap target if blocked against an obstacle/edge
+      if (this.targetPoint && actualSpeed < 4 && desiredSpeed > 25) {
+        this.targetPoint = null;
+      }
+
+      const isMoving = actualSpeed > 8;
+      const blendTarget = isMoving ? Math.min(1, actualSpeed / this.speed) : 0;
+      this.walkBlend += (blendTarget - this.walkBlend) * (1 - Math.exp(-dt * 13));
 
       if (this.walkBlend > 0.02) {
-        this.walkPhase += dt * (4.5 + (currentSpeed / this.speed) * 6.5);
+        this.walkPhase += dt * (5 + (actualSpeed / this.speed) * 7);
       }
+    }
+
+    drawTargetMarker(ctx) {
+      if (!this.targetPoint) return;
+      const pulse = 0.6 + Math.sin(this.idleTime * 6) * 0.25;
+      ctx.save();
+      ctx.strokeStyle = `rgba(107, 196, 166, ${pulse})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(this.targetPoint.x, this.targetPoint.y + 1, 10, 4.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     draw(ctx) {
@@ -778,14 +979,15 @@
         time: 0,
       };
 
-      // Miniature garden explorer positioned on Terrace 1
-      const startTerrace = TERRACES[0];
-      this.player = new PlayerCharacter(222, 472, {
-        minX: startTerrace.x + 28,
-        maxX: startTerrace.x + startTerrace.width - 26,
-        minY: startTerrace.y - 6,
-        maxY: startTerrace.y + 18,
-      });
+      // Shared garden collider & miniature garden explorer starting on Terrace 1
+      this.gardenCollider = new GardenCollision(
+        TERRACES,
+        BRIDGES,
+        BONSAI_TREES,
+        STONES,
+        DECORATIVE_PLANTS
+      );
+      this.player = new PlayerCharacter(222, 479, this.gardenCollider);
       this.keysDown = new Set();
 
       // Basic polariscope visual element centered over the middle bridge
@@ -852,11 +1054,13 @@
       this.polariscope.angle = targetLevel.initialAngle;
       this.polariscope.pointerActive = false;
       this.player.x = 222;
-      this.player.y = 472;
+      this.player.y = 479;
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.facing = "right";
+      this.player.walkBlend = 0;
       this.player.targetPoint = null;
+      this.keysDown.clear();
 
       this.closeHowToPlay();
       if (this.menuEl) this.menuEl.hidden = true;
@@ -868,6 +1072,7 @@
 
     openMenu() {
       this.state.screen = "menu";
+      this.keysDown.clear();
       this.closeHowToPlay();
       if (this.menuEl) this.menuEl.hidden = false;
       if (this.shellEl) this.shellEl.classList.add("is-menu-open");
@@ -909,7 +1114,11 @@
           return;
         }
         if (this.state.screen === "playing") {
-          this.keysDown.add(e.key.toLowerCase());
+          const key = e.key.toLowerCase();
+          if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+            e.preventDefault();
+          }
+          this.keysDown.add(key);
         }
       });
 
@@ -921,7 +1130,7 @@
         this.keysDown.clear();
       });
 
-      // Passive pointer preview for polariscope + tap-on-terrace smooth explorer walking
+      // Mouse/pointer interaction: polariscope preview, wheel rotation & click/tap-to-walk
       const toLogicalPoint = (clientX, clientY) => {
         const rect = this.canvas.getBoundingClientRect();
         return {
@@ -943,13 +1152,18 @@
         if (this.state.screen !== "playing") return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
         updatePointer(e.clientX, e.clientY);
-
-        // Tapping directly on the starting terrace surface moves the explorer smoothly
-        const b = this.player.bounds;
-        if (lx >= b.minX - 18 && lx <= b.maxX + 18 && ly >= b.minY - 26 && ly <= b.maxY + 26) {
-          this.player.setTarget(lx, ly);
-        }
+        this.player.setTarget(lx, ly);
       });
+      this.canvas.addEventListener(
+        "wheel",
+        (e) => {
+          if (this.state.screen !== "playing") return;
+          e.preventDefault();
+          this.polariscope.angle =
+            (this.polariscope.angle + Math.sign(e.deltaY) * 0.18 + Math.PI * 2) % (Math.PI * 2);
+        },
+        { passive: false }
+      );
       this.canvas.addEventListener("pointerleave", () => {
         this.polariscope.pointerActive = false;
       });
@@ -1002,8 +1216,13 @@
       this.particles.update(dt);
       this.player.update(dt, this.getPlayerInputAxes());
 
-      // Gentle polariscope ring rotation and smooth visual drift
-      this.polariscope.angle = (this.polariscope.angle + dt * 0.45) % (Math.PI * 2);
+      // Polariscope rotation (Q / E manual control or gentle idle drift)
+      const rotateDir =
+        this.state.screen === "playing"
+          ? (this.keysDown.has("e") ? 1 : 0) - (this.keysDown.has("q") ? 1 : 0)
+          : 0;
+      const rotSpeed = rotateDir !== 0 ? rotateDir * 2.2 : 0.45;
+      this.polariscope.angle = (this.polariscope.angle + dt * rotSpeed + Math.PI * 2) % (Math.PI * 2);
 
       if (!this.polariscope.pointerActive) {
         this.polariscope.targetX = 655 + Math.sin(this.state.time * 0.55) * 42;
@@ -1035,7 +1254,6 @@
       this.drawPondLifeAndReflections(ctx);
       this.drawWaterRipples(ctx);
       this.drawMistLayer(ctx);
-      this.drawDistantGardenLantern(ctx, 1082, 286, 1.0);
       this.drawDistantGardenLantern(ctx, 646, 596, 0.85);
 
       // Bridges behind/between terraces
@@ -1053,21 +1271,39 @@
         this.drawStonePathway(ctx, path);
       }
 
-      // Stones & decorative foliage, flowers, moss, and lotus
+      // Pond stones & lotus pads
       for (const stone of STONES) {
-        this.drawStoneCluster(ctx, stone);
+        if (stone.y >= 520) this.drawStoneCluster(ctx, stone);
       }
       for (const plant of DECORATIVE_PLANTS) {
-        this.drawDecorativePlant(ctx, plant);
+        if (plant.kind === "lotus") this.drawDecorativePlant(ctx, plant);
       }
 
-      // Multiple detailed bonsai trees
+      // Click/tap destination marker beneath terrace props
+      if (this.state.screen === "playing") {
+        this.player.drawTargetMarker(ctx);
+      }
+
+      // Depth-sorted terrace objects + miniature garden explorer
+      const depthItems = [
+        { y: 313, draw: () => this.drawDistantGardenLantern(ctx, 1082, 286, 1.0) },
+        { y: this.player.y, draw: () => this.player.draw(ctx) },
+      ];
+      for (const stone of STONES) {
+        if (stone.y < 520) depthItems.push({ y: stone.y, draw: () => this.drawStoneCluster(ctx, stone) });
+      }
+      for (const plant of DECORATIVE_PLANTS) {
+        if (plant.kind !== "lotus") depthItems.push({ y: plant.y, draw: () => this.drawDecorativePlant(ctx, plant) });
+      }
       for (const tree of BONSAI_TREES) {
-        this.drawBonsaiTree(ctx, tree);
+        depthItems.push({ y: tree.y, draw: () => this.drawBonsaiTree(ctx, tree) });
+      }
+      depthItems.sort((a, b) => a.y - b.y);
+      for (const item of depthItems) {
+        item.draw();
       }
 
-      // Miniature garden explorer & drifting petals / fireflies
-      this.player.draw(ctx);
+      // Drifting petals / fireflies
       this.particles.draw(ctx);
 
       // Basic polariscope optical lens visual revealing hidden bridge stress lines
