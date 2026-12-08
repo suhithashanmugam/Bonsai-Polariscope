@@ -1138,6 +1138,8 @@
         redEnterFlash: 0,
         amberIntensity: 0,
         amberEnterFlash: 0,
+        cyanIntensity: 0,
+        cyanEnterFlash: 0,
         displayRgb: [...BARRIER_PHASES[0].rgb],
       };
 
@@ -1231,6 +1233,7 @@
           rejectFeedback: 0,
           redDeflectFlash: 0,
           amberPulseFlash: 0,
+          cyanRippleFlash: 0,
         };
       });
     }
@@ -1311,18 +1314,22 @@
       const currentPhase = this.getCurrentBarrierPhase();
       const isRedPhase = currentPhase.id === "red";
       const isAmberPhase = currentPhase.id === "amber";
+      const isCyanPhase = currentPhase.id === "cyan";
 
       const applyPhaseFeedback = () => {
         target.rejectFeedback = 1;
         if (isRedPhase) target.redDeflectFlash = 1;
         if (isAmberPhase) target.amberPulseFlash = 1;
+        if (isCyanPhase) target.cyanRippleFlash = 1;
       };
 
       const failPrefix = isRedPhase
         ? "Red Barrier Deflected"
         : isAmberPhase
           ? "Amber Barrier Resisted"
-          : "Activation Failed";
+          : isCyanPhase
+            ? "Cyan Barrier Veiled"
+            : "Activation Failed";
 
       if (!target.allHighlighted) {
         applyPhaseFeedback();
@@ -1351,7 +1358,9 @@
             ? `Red Barrier Active: Span ${target.index + 1} requires ${target.requiredPhaseLabel} phase — wait for Red phase to pass!`
             : isAmberPhase
               ? `Amber Barrier Active: Span ${target.index + 1} requires ${target.requiredPhaseLabel} phase — wait for Amber phase to shift!`
-              : `Activation Failed: Barrier is ${currentPhase.label} — wait for ${target.requiredPhaseLabel} phase for Span ${target.index + 1}!`,
+              : isCyanPhase
+                ? `Cyan Barrier Active: Span ${target.index + 1} requires ${target.requiredPhaseLabel} phase — wait for Cyan mist to clear!`
+                : `Activation Failed: Barrier is ${currentPhase.label} — wait for ${target.requiredPhaseLabel} phase for Span ${target.index + 1}!`,
           "misaligned"
         );
         return;
@@ -1369,7 +1378,9 @@
             ? `Red Barrier Unlocked! Span ${target.index + 1} Activated (${activeCount}/${this.bridgeStates.length}) (+150)`
             : isAmberPhase
               ? `Amber Barrier Harmonized! Span ${target.index + 1} Activated (${activeCount}/${this.bridgeStates.length}) (+150)`
-              : `Span ${target.index + 1} (${target.requiredPhaseLabel}) Activated (${activeCount}/${this.bridgeStates.length})! (+150)`,
+              : isCyanPhase
+                ? `Cyan Barrier Resonated! Span ${target.index + 1} Activated (${activeCount}/${this.bridgeStates.length}) (+150)`
+                : `Span ${target.index + 1} (${target.requiredPhaseLabel}) Activated (${activeCount}/${this.bridgeStates.length})! (+150)`,
         "aligned",
         3.2
       );
@@ -1482,6 +1493,8 @@
         redEnterFlash: 0,
         amberIntensity: 0,
         amberEnterFlash: 0,
+        cyanIntensity: 0,
+        cyanEnterFlash: 0,
         displayRgb: [...BARRIER_PHASES[0].rgb],
       };
 
@@ -1779,6 +1792,7 @@
               b.rejectFeedback = 1;
               if (curPhase.id === "red") b.redDeflectFlash = 1;
               if (curPhase.id === "amber") b.amberPulseFlash = 1;
+              if (curPhase.id === "cyan") b.cyanRippleFlash = 1;
               this.lockNoticeCooldown = 1.8;
               const msg =
                 curPhase.id === "red"
@@ -1789,7 +1803,11 @@
                     ? b.requiredPhase === "amber"
                       ? `Amber Phase Active — align polariscope & press Space / Tap Span ${b.index + 1} to harmonize!`
                       : `Amber Barrier Blocked Span ${b.index + 1} — wait for ${b.requiredPhaseLabel} phase!`
-                    : `Barrier Closed (${curPhase.label} phase) — align & activate Span ${b.index + 1} during ${b.requiredPhaseLabel} phase!`;
+                    : curPhase.id === "cyan"
+                      ? b.requiredPhase === "cyan"
+                        ? `Cyan Phase Active — align polariscope & press Space / Tap Span ${b.index + 1} to resonate!`
+                        : `Cyan Barrier Blocked Span ${b.index + 1} — wait for ${b.requiredPhaseLabel} phase!`
+                      : `Barrier Closed (${curPhase.label} phase) — align & activate Span ${b.index + 1} during ${b.requiredPhaseLabel} phase!`;
               this.showStatusBanner(msg, "misaligned");
               break;
             }
@@ -1811,6 +1829,7 @@
           const newPhase = this.getCurrentBarrierPhase();
           if (newPhase.id === "red") this.barrierCycle.redEnterFlash = 1;
           if (newPhase.id === "amber") this.barrierCycle.amberEnterFlash = 1;
+          if (newPhase.id === "cyan") this.barrierCycle.cyanEnterFlash = 1;
           const matchingReady = this.bridgeStates.find(
             (b) => !b.activated && b.allHighlighted && b.requiredPhase === newPhase.id
           );
@@ -1833,6 +1852,7 @@
           const previewPhase = this.getCurrentBarrierPhase();
           if (previewPhase.id === "red") this.barrierCycle.redEnterFlash = 0.85;
           if (previewPhase.id === "amber") this.barrierCycle.amberEnterFlash = 0.85;
+          if (previewPhase.id === "cyan") this.barrierCycle.cyanEnterFlash = 0.85;
         }
       }
 
@@ -1845,15 +1865,21 @@
       }
       const targetRed = activePhase.id === "red" ? 1 : 0;
       const targetAmber = activePhase.id === "amber" ? 1 : 0;
+      const targetCyan = activePhase.id === "cyan" ? 1 : 0;
       this.barrierCycle.redIntensity +=
         (targetRed - this.barrierCycle.redIntensity) * (1 - Math.exp(-dt * 7));
       this.barrierCycle.amberIntensity +=
         (targetAmber - this.barrierCycle.amberIntensity) * (1 - Math.exp(-dt * 7));
+      this.barrierCycle.cyanIntensity +=
+        (targetCyan - this.barrierCycle.cyanIntensity) * (1 - Math.exp(-dt * 7));
       if (this.barrierCycle.redEnterFlash > 0) {
         this.barrierCycle.redEnterFlash = Math.max(0, this.barrierCycle.redEnterFlash - dt * 1.5);
       }
       if (this.barrierCycle.amberEnterFlash > 0) {
         this.barrierCycle.amberEnterFlash = Math.max(0, this.barrierCycle.amberEnterFlash - dt * 1.5);
+      }
+      if (this.barrierCycle.cyanEnterFlash > 0) {
+        this.barrierCycle.cyanEnterFlash = Math.max(0, this.barrierCycle.cyanEnterFlash - dt * 1.5);
       }
       if (this.barrierCycle.flash > 0) {
         this.barrierCycle.flash = Math.max(0, this.barrierCycle.flash - dt * 2.2);
@@ -2011,6 +2037,9 @@
         }
         if (b.amberPulseFlash > 0) {
           b.amberPulseFlash = Math.max(0, b.amberPulseFlash - dt * 2.1);
+        }
+        if (b.cyanRippleFlash > 0) {
+          b.cyanRippleFlash = Math.max(0, b.cyanRippleFlash - dt * 2.1);
         }
       }
 
@@ -2659,6 +2688,7 @@
       } else {
         const redEdge = !insideLens ? this.barrierCycle.redIntensity : 0;
         const amberEdge = !insideLens ? this.barrierCycle.amberIntensity : 0;
+        const cyanEdge = !insideLens ? this.barrierCycle.cyanIntensity : 0;
         if (redEdge > 0.08) {
           const redPulse = 0.22 + Math.sin(t * 5) * 0.1;
           ctx.strokeStyle = `rgba(255, 82, 82, ${redPulse * redEdge})`;
@@ -2671,6 +2701,12 @@
           ctx.lineWidth = 5;
           ctx.stroke();
           ctx.strokeStyle = "rgba(255, 224, 152, 0.84)";
+        } else if (cyanEdge > 0.08) {
+          const cyanPulse = 0.24 + Math.sin(t * 3.8) * 0.1;
+          ctx.strokeStyle = `rgba(75, 232, 224, ${cyanPulse * cyanEdge})`;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(176, 250, 246, 0.88)";
         } else {
           ctx.strokeStyle = insideLens ? "rgba(130, 238, 245, 0.44)" : "rgba(142, 224, 238, 0.24)";
           ctx.lineWidth = 4.5;
@@ -2745,17 +2781,21 @@
       const amberIntensity = this.barrierCycle.amberIntensity;
       const amberEnterFlash = this.barrierCycle.amberEnterFlash;
       const amberPulse = bridge.amberPulseFlash || 0;
+      const cyanIntensity = this.barrierCycle.cyanIntensity;
+      const cyanEnterFlash = this.barrierCycle.cyanEnterFlash;
+      const cyanRipple = bridge.cyanRippleFlash || 0;
       const t = this.state.time;
       const req = bridge.requiredPhaseSpec;
       const phaseMatches = curPhase.id === bridge.requiredPhase;
       const gateOpacity = bridge.activated ? Math.max(0, 1 - bridge.activeBlend) : 1;
 
-      // Subtle lateral shudder on Red deflect or gentle vertical harmonic hum on Amber pulse
+      // Subtle lateral shudder on Red deflect, gentle vertical hum on Amber, serene mist sway on Cyan
       const deflectJitter = redDeflect > 0.02 ? Math.sin(t * 48) * 2.2 * redDeflect : 0;
       const amberFloat = amberPulse > 0.02 ? Math.sin(t * 30) * 1.6 * amberPulse : 0;
+      const cyanFloat = cyanRipple > 0.02 ? Math.sin(t * 22) * 1.4 * cyanRipple : 0;
 
       ctx.save();
-      ctx.translate(midPt.x + deflectJitter, midPt.y + amberFloat);
+      ctx.translate(midPt.x + deflectJitter, midPt.y + amberFloat + cyanFloat);
 
       // Smooth crimson warning aura around unactivated barriers during Red phase
       if (!bridge.activated && redIntensity > 0.04) {
@@ -2776,6 +2816,17 @@
         ctx.fillStyle = amberAura;
         ctx.beginPath();
         ctx.arc(0, -6, 30, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Smooth cool cyan-aqua aura around unactivated barriers during Cyan phase
+      if (!bridge.activated && cyanIntensity > 0.04) {
+        const cyanAura = ctx.createRadialGradient(0, -6, 4, 0, -6, 32);
+        cyanAura.addColorStop(0, `rgba(75, 232, 224, ${(0.28 + cyanRipple * 0.28) * cyanIntensity})`);
+        cyanAura.addColorStop(1, "rgba(75, 232, 224, 0)");
+        ctx.fillStyle = cyanAura;
+        ctx.beginPath();
+        ctx.arc(0, -6, 32, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -2803,7 +2854,7 @@
 
         // Soft glowing curtain tinted by smoothly interpolated RGB phase color
         const fieldGrad = ctx.createLinearGradient(0, -18, 0, 6);
-        const phaseBoost = redIntensity * 0.14 + amberIntensity * 0.14;
+        const phaseBoost = redIntensity * 0.14 + amberIntensity * 0.14 + cyanIntensity * 0.14;
         fieldGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.32 + flash * 0.28 + phaseBoost})`);
         fieldGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${0.08 + phaseBoost * 0.55})`);
         ctx.fillStyle = fieldGrad;
@@ -2870,15 +2921,29 @@
           ctx.arc(0, -6, 2.5, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          // Cyan: flowing mist ripples + prism ring
-          ctx.lineWidth = 1.4;
-          const rippleR = 5 + Math.sin(t * 4) * 1.6;
+          // Cyan: flowing mist ripples + 4-point optical prism star + aqua core bead
+          ctx.lineWidth = 1.6;
+          const rippleR = 5.2 + Math.sin(t * 4) * 1.4;
           ctx.beginPath();
           ctx.arc(0, -6, rippleR, 0, Math.PI * 2);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(0, -6, rippleR + 3.5, 0, Math.PI * 2);
+          ctx.arc(0, -6, rippleR + 3.8, 0, Math.PI * 2);
           ctx.stroke();
+
+          ctx.strokeStyle = `rgba(184, 252, 248, ${0.78 + Math.sin(t * 4.6) * 0.18})`;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.lineTo(0, 2);
+          ctx.moveTo(-8, -6);
+          ctx.lineTo(8, -6);
+          ctx.stroke();
+
+          ctx.fillStyle = "#8cfcf4";
+          ctx.beginPath();
+          ctx.arc(0, -6, 2.6, 0, Math.PI * 2);
+          ctx.fill();
         }
 
         // Smooth Red phase entry diamond shockwave
@@ -2912,6 +2977,16 @@
           ctx.stroke();
         }
 
+        // Smooth Cyan phase entry double aqua ripple wave
+        if (cyanEnterFlash > 0.03) {
+          const cyanR = 7 + (1 - cyanEnterFlash) * 18;
+          ctx.strokeStyle = `rgba(92, 242, 234, ${cyanEnterFlash * 0.9})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -6, cyanR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         // Red interaction deflection burst when player taps/pushes bridge during Red phase
         if (redDeflect > 0.03) {
           ctx.strokeStyle = `rgba(255, 190, 190, ${redDeflect * 0.95})`;
@@ -2927,6 +3002,21 @@
           ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.arc(0, -6, 8 + (1 - amberPulse) * 20, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Cyan interaction aqua ripple burst when player taps/pushes bridge during Cyan phase
+        if (cyanRipple > 0.03) {
+          const cr = 8 + (1 - cyanRipple) * 20;
+          ctx.strokeStyle = `rgba(140, 252, 246, ${cyanRipple * 0.95})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, -6, cr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(92, 242, 234, ${cyanRipple * 0.65})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, -6, cr * 0.65, 0, Math.PI * 2);
           ctx.stroke();
         }
 

@@ -332,18 +332,36 @@ body {
 }
 
 .hud-card-barrier[data-phase="cyan"] {
-  border-color: rgba(75, 232, 224, 0.72);
-  box-shadow: 0 0 12px rgba(75, 232, 224, 0.25);
+  border-color: rgba(75, 232, 224, 0.92);
+  background: linear-gradient(165deg, rgba(18, 68, 72, 0.72), rgba(12, 38, 42, 0.85));
+  box-shadow: 0 0 16px rgba(75, 232, 224, 0.36), inset 0 0 10px rgba(92, 244, 236, 0.14);
 }
 
 .hud-card-barrier[data-phase="cyan"] .hud-value {
-  color: #b8f9f5;
+  color: #c8fcf9;
+  text-shadow: 0 0 8px rgba(75, 232, 224, 0.45);
 }
 
 .hud-card-barrier[data-phase="cyan"] .barrier-dot,
 .hud-card-barrier[data-phase="cyan"] .barrier-fill {
-  background-color: #4be8e0;
-  box-shadow: 0 0 8px rgba(75, 232, 224, 0.7);
+  background-color: #5cf2ea;
+  box-shadow: 0 0 10px rgba(92, 242, 234, 0.88);
+}
+
+.hud-card-barrier[data-phase="cyan"] .barrier-dot {
+  animation: cyanPhaseBeacon 1.6s ease-in-out infinite;
+}
+
+@keyframes cyanPhaseBeacon {
+  0%,
+  100% {
+    transform: scale(0.92);
+    box-shadow: 0 0 6px rgba(92, 242, 234, 0.7);
+  }
+  50% {
+    transform: scale(1.22);
+    box-shadow: 0 0 14px rgba(140, 252, 246, 0.98);
+  }
 }
 
 .hud-card-barrier.is-phase-shift {
@@ -1157,7 +1175,8 @@ body {
   .menu-panel,
   .modal-card,
   .hud-card-barrier[data-phase="red"] .barrier-dot,
-  .hud-card-barrier[data-phase="amber"] .barrier-dot {
+  .hud-card-barrier[data-phase="amber"] .barrier-dot,
+  .hud-card-barrier[data-phase="cyan"] .barrier-dot {
     animation: none;
   }
 }
