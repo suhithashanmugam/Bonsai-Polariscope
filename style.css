@@ -242,9 +242,15 @@ body {
 .hud-card-angle,
 .hud-card-stress,
 .hud-card-bridges,
+.hud-card-nodes,
 .hud-card-barrier {
   min-width: 76px;
   transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.25s ease;
+}
+
+.hud-card-nodes[hidden],
+.complete-stat[hidden] {
+  display: none;
 }
 
 .hud-card-barrier {
@@ -394,14 +400,16 @@ body {
 
 .hud-card-angle.is-aligned,
 .hud-card-stress.is-aligned,
-.hud-card-bridges.is-aligned {
+.hud-card-bridges.is-aligned,
+.hud-card-nodes.is-aligned {
   border-color: #6be4a8;
   box-shadow: 0 0 12px rgba(107, 228, 168, 0.3);
 }
 
 .hud-card-angle.is-aligned .hud-value,
 .hud-card-stress.is-aligned .hud-value,
-.hud-card-bridges.is-aligned .hud-value {
+.hud-card-bridges.is-aligned .hud-value,
+.hud-card-nodes.is-aligned .hud-value {
   color: #b8fbd8;
 }
 

@@ -149,7 +149,7 @@
     {
       id: 2,
       name: "Colorful Canopy",
-      spans: "3 Spans · 10 Stress Lines · Hazards",
+      spans: "3 Spans · 3 Nodes · Hazards",
       swatch: "#e58bb6",
       skyTop: "#1b1429",
       skyMid: "#342246",
@@ -172,6 +172,11 @@
         { bridgeIndex: 0, shape: "arched", optimalDeg: 58, requiredPhase: "red", stressRatios: [0.2, 0.5, 0.8] },
         { bridgeIndex: 1, shape: "scurve", optimalDeg: 118, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
         { bridgeIndex: 2, shape: "faceted", optimalDeg: 164, requiredPhase: "cyan", stressRatios: [0.22, 0.52, 0.78] },
+      ],
+      nodeConfigs: [
+        { bridgeIndex: 0, x: 266, y: 472, initialDeg: 18, optimalDeg: 120, label: "Canopy Node 1" },
+        { bridgeIndex: 1, x: 426, y: 423, initialDeg: 148, optimalDeg: 64, label: "Canopy Node 2" },
+        { bridgeIndex: 2, x: 874, y: 367, initialDeg: 35, optimalDeg: 142, label: "Canopy Node 3" },
       ],
       hazards: [
         {
@@ -474,6 +479,8 @@
       this.stressCardEl = document.getElementById("hud-stress-card");
       this.bridgesEl = document.getElementById("hud-bridges");
       this.bridgesCardEl = document.getElementById("hud-bridges-card");
+      this.nodesEl = document.getElementById("hud-nodes");
+      this.nodesCardEl = document.getElementById("hud-nodes-card");
       this.barrierEl = document.getElementById("hud-barrier");
       this.barrierCardEl = document.getElementById("hud-barrier-card");
       this.barrierFillEl = document.getElementById("hud-barrier-fill");
@@ -492,6 +499,8 @@
       totalLines = 9,
       activatedBridges = 0,
       totalBridges = 3,
+      activatedNodes = 0,
+      totalNodes = 0,
       barrierPhaseId = "red",
       barrierPhaseLabel = "Red",
       barrierPhaseRatio = 1,
@@ -526,6 +535,16 @@
           "is-aligned",
           totalBridges > 0 && activatedBridges === totalBridges
         );
+      }
+      if (this.nodesCardEl) {
+        this.nodesCardEl.hidden = totalNodes === 0;
+        this.nodesCardEl.classList.toggle(
+          "is-aligned",
+          totalNodes > 0 && activatedNodes === totalNodes
+        );
+      }
+      if (this.nodesEl) {
+        this.nodesEl.textContent = `${activatedNodes} / ${totalNodes}`;
       }
       if (this.barrierEl) {
         this.barrierEl.textContent = barrierPhaseLabel;
@@ -615,7 +634,7 @@
       for (const b of this.bridgeStates) {
         if (!b.activated) continue;
         const hit = findNearestPointOnBridge(b, x, y);
-        if (hit.dist <= hit.halfWidth + 2) {
+        if (hit.dist <= hit.halfWidth + 5) {
           return true;
         }
       }
@@ -1217,6 +1236,8 @@
       this.completeProgressEl = document.getElementById("complete-progress");
       this.completeLinesEl = document.getElementById("complete-lines");
       this.completeBridgesEl = document.getElementById("complete-bridges");
+      this.completeNodesStatEl = document.getElementById("complete-nodes-stat");
+      this.completeNodesEl = document.getElementById("complete-nodes");
       this.nextLevelBtnEl = document.getElementById("btn-next-level");
       this.nextLevelLabelEl = document.getElementById("next-level-label");
 
@@ -1236,6 +1257,8 @@
         totalLines: initialLineCount,
         activatedBridges: 0,
         totalBridges: initialBridgeCount,
+        activatedNodes: 0,
+        totalNodes: (LEVELS[0].nodeConfigs || []).length,
         barrierPhaseId: BARRIER_PHASES[0].id,
         barrierPhaseLabel: BARRIER_PHASES[0].label,
         barrierPhaseRatio: 1,
@@ -1264,6 +1287,7 @@
       };
 
       this.bridgeStates = this.createBridgeStates(LEVELS[0]);
+      this.nodeStates = this.createNodeStates(LEVELS[0]);
       this.hazardStates = this.createHazardStates(LEVELS[0]);
       this.hazardCooldown = 0;
       this.statusBanner = { text: "", tone: "info", timer: 0 };
@@ -1320,6 +1344,7 @@
     }
 
     createBridgeStates(levelConfig) {
+      const nodeConfigs = levelConfig.nodeConfigs || [];
       return levelConfig.bridgeConfigs.map((cfg, index) => {
         const baseBridge = BRIDGES[cfg.bridgeIndex ?? index] || BRIDGES[0];
         const bridge = {
@@ -1327,10 +1352,12 @@
           shape: cfg.shape || baseBridge.shape,
         };
         const phaseSpec = getBarrierPhaseSpec(cfg.requiredPhase);
+        const linkedNodeIndex = nodeConfigs.findIndex((n) => (n.bridgeIndex ?? -1) === index);
 
         return {
           ...bridge,
           index,
+          linkedNodeIndex,
           optimalDeg: cfg.optimalDeg,
           optimalAngle: (cfg.optimalDeg * Math.PI) / 180,
           requiredPhase: phaseSpec.id,
@@ -1363,6 +1390,62 @@
           cyanRippleFlash: 0,
         };
       });
+    }
+
+    createNodeStates(levelConfig) {
+      return (levelConfig.nodeConfigs || []).map((cfg, index) => {
+        const initDeg = cfg.initialDeg ?? 20;
+        const initRad = (initDeg * Math.PI) / 180;
+        return {
+          index,
+          bridgeIndex: cfg.bridgeIndex ?? index,
+          x: cfg.x,
+          y: cfg.y,
+          radius: 22,
+          initialDeg: initDeg,
+          angle: initRad,
+          targetAngle: initRad,
+          optimalDeg: cfg.optimalDeg,
+          label: cfg.label || `Node ${index + 1}`,
+          isPlayerNear: false,
+          isHovered: false,
+          isAngleAligned: false,
+          angularErrorDeg: 90,
+          rotateHint: "↻",
+          alignedGlow: 0,
+          rotationFeedback: 0,
+          activated: false,
+          activateAnim: 0,
+          rejectFeedback: 0,
+        };
+      });
+    }
+
+    createHazardStates(levelConfig) {
+      return (levelConfig.hazards || []).map((cfg, index) => ({
+        ...cfg,
+        index,
+        x: cfg.baseX,
+        y: cfg.baseY,
+        spin: index * 1.4,
+        hitFlash: 0,
+      }));
+    }
+
+    /** Shared modular 180-degree polarization alignment helper for bridges & nodes. */
+    computePolarAlignment(angleRad, optimalDeg, toleranceDeg) {
+      const raw = Math.round(((angleRad * 180) / Math.PI) % 360);
+      const norm360 = ((raw % 360) + 360) % 360;
+      const polarDeg = norm360 % 180;
+      let diff = ((polarDeg - optimalDeg) % 180 + 180) % 180;
+      if (diff > 90) diff -= 180;
+      const errorDeg = Math.round(Math.abs(diff));
+      return {
+        angleDegrees: norm360,
+        errorDeg,
+        rotateHint: diff > 0 ? "↺" : "↻",
+        isAligned: errorDeg <= toleranceDeg,
+      };
     }
 
     getCurrentBarrierPhase() {
@@ -1409,6 +1492,53 @@
       return null;
     }
 
+    findNodeAtPoint(lx, ly) {
+      for (const node of this.nodeStates) {
+        if (Math.hypot(lx - node.x, ly - node.y) <= node.radius + 14) {
+          return node;
+        }
+      }
+      return null;
+    }
+
+    getActiveRotationTarget(preferPointer = false) {
+      if (this.polariscope.dragNode && !this.polariscope.dragNode.activated) {
+        return { kind: "node", node: this.polariscope.dragNode };
+      }
+      const hovered = this.nodeStates.find((n) => !n.activated && n.isHovered);
+      if (hovered) return { kind: "node", node: hovered };
+      if (preferPointer && this.polariscope.pointerActive) {
+        return { kind: "polariscope", node: null };
+      }
+      const nearby = this.nodeStates.find((n) => !n.activated && n.isPlayerNear);
+      if (nearby) return { kind: "node", node: nearby };
+      return { kind: "polariscope", node: null };
+    }
+
+    tryActivateNode(node) {
+      if (!node || node.activated) return;
+      if (!node.isAngleAligned) {
+        node.rejectFeedback = 1;
+        this.showStatusBanner(
+          `${node.label} Misaligned (Δ${node.angularErrorDeg}° ${node.rotateHint}) — rotate toward ${String(node.optimalDeg).padStart(3, "0")}°!`,
+          "misaligned"
+        );
+        return;
+      }
+
+      node.activated = true;
+      node.activateAnim = 0.02;
+      this.state.score += 100;
+      const doneNodes = this.nodeStates.filter((n) => n.activated).length;
+      const spanNum = node.bridgeIndex + 1;
+      this.showStatusBanner(
+        `${node.label} Activated (${doneNodes}/${this.nodeStates.length})! Optical beam linked to Span ${spanNum} (+100)`,
+        "aligned",
+        3.2
+      );
+      this.syncProgressAndHUD();
+    }
+
     showStatusBanner(text, tone = "info", duration = 2.6) {
       this.statusBanner.text = text;
       this.statusBanner.tone = tone;
@@ -1437,6 +1567,19 @@
       }
 
       if (!target || target.activated) return;
+
+      if (target.linkedNodeIndex >= 0) {
+        const linkedNode = this.nodeStates[target.linkedNodeIndex];
+        if (linkedNode && !linkedNode.activated) {
+          target.rejectFeedback = 1;
+          linkedNode.rejectFeedback = 1;
+          this.showStatusBanner(
+            `Span ${target.index + 1} Locked: Align & activate ${linkedNode.label} (${String(linkedNode.optimalDeg).padStart(3, "0")}°) first!`,
+            "misaligned"
+          );
+          return;
+        }
+      }
 
       const currentPhase = this.getCurrentBarrierPhase();
       const isRedPhase = currentPhase.id === "red";
@@ -1525,20 +1668,27 @@
         if (b.activated) activatedCount += 1;
       }
 
-      const denom = total + this.bridgeStates.length * 2 + 1;
+      const totalNodes = this.nodeStates.length;
+      const activatedNodes = this.nodeStates.filter((n) => n.activated).length;
+      const denom = total + this.bridgeStates.length * 2 + totalNodes * 2 + 1;
       const goalDone = this.state.levelCompleted ? 1 : 0;
       const progress = this.state.levelCompleted
         ? 100
         : denom > 0
-          ? ((highlighted + activatedCount * 2 + goalDone) / denom) * 100
+          ? ((highlighted + activatedCount * 2 + activatedNodes * 2 + goalDone) / denom) * 100
           : 0;
 
+      const activeRot = this.getActiveRotationTarget();
       let alignmentState = "idle";
-      const inspectedUnactivated = this.bridgeStates.find((b) => b.isInspected && !b.activated);
-      if (inspectedUnactivated) {
-        alignmentState = inspectedUnactivated.isAligned ? "aligned" : "misaligned";
-      } else if (this.bridgeStates.some((b) => b.isInspected && b.isAligned)) {
-        alignmentState = "aligned";
+      if (activeRot.kind === "node") {
+        alignmentState = activeRot.node.isAngleAligned ? "aligned" : "misaligned";
+      } else {
+        const inspectedUnactivated = this.bridgeStates.find((b) => b.isInspected && !b.activated);
+        if (inspectedUnactivated) {
+          alignmentState = inspectedUnactivated.isAligned ? "aligned" : "misaligned";
+        } else if (this.bridgeStates.some((b) => b.isInspected && b.isAligned)) {
+          alignmentState = "aligned";
+        }
       }
 
       const levelCfg = this.getActiveLevelConfig();
@@ -1553,6 +1703,8 @@
       this.state.totalLines = total;
       this.state.activatedBridges = activatedCount;
       this.state.totalBridges = this.bridgeStates.length;
+      this.state.activatedNodes = activatedNodes;
+      this.state.totalNodes = totalNodes;
       this.state.barrierPhaseId = currentPhase.id;
       this.state.barrierPhaseLabel = currentPhase.label;
       this.state.barrierPhaseRatio = remainingRatio;
@@ -1593,25 +1745,52 @@
       }
 
       if (!nextBridge) {
+        const pendingNode = this.nodeStates.find((n) => !n.activated);
+        if (pendingNode) {
+          return {
+            isTutorial: false,
+            stepLabel: `Node ${pendingNode.index + 1} / ${this.nodeStates.length}`,
+            tone: pendingNode.isAngleAligned ? "ready" : "guide",
+            title: "",
+            text: `Activate remaining ${pendingNode.label} (${String(pendingNode.optimalDeg).padStart(3, "0")}°) before entering the Sanctuary.`,
+          };
+        }
         const goalLabel = (levelCfg.goal && levelCfg.goal.label) || "Sanctuary";
         return {
           isTutorial: false,
           stepLabel: "Final Step",
           tone: "ready",
           title: "",
-          text: `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
+          text:
+            levelCfg.id === 2
+              ? `All nodes & bridges unlocked! Dodge moving branch-knot hazards and enter the ${goalLabel} on Terrace 4.`
+              : `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
         };
       }
 
       const optAngle = String(nextBridge.optimalDeg).padStart(3, "0");
       const spanNum = nextBridge.index + 1;
+      const linkedNode =
+        nextBridge.linkedNodeIndex >= 0 ? this.nodeStates[nextBridge.linkedNodeIndex] : null;
+      if (linkedNode && !linkedNode.activated) {
+        const nodeTarget = String(linkedNode.optimalDeg).padStart(3, "0");
+        return {
+          isTutorial: false,
+          stepLabel: `Node ${linkedNode.index + 1} / ${this.nodeStates.length}`,
+          tone: linkedNode.isAngleAligned ? "ready" : "guide",
+          title: "",
+          text: linkedNode.isAngleAligned
+            ? `${linkedNode.label} aligned (${nodeTarget}°)! Press Space or Tap the Node to energize Span ${spanNum}.`
+            : `Rotate ${linkedNode.label} toward ${nodeTarget}° (drag Node or stand near & use A/D / Wheel) and avoid branch-knot hazards.`,
+        };
+      }
       if (!nextBridge.allHighlighted) {
         return {
           isTutorial: false,
           stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
           tone: "guide",
           title: "",
-          text: `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines.`,
+          text: `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines${levelCfg.id === 2 ? " (dodge branch-knots!)" : ""}.`,
         };
       }
       if (currentPhase.id !== nextBridge.requiredPhase) {
@@ -1748,6 +1927,9 @@
     startLevel(levelNumber) {
       const targetLevel = LEVELS.find((lvl) => lvl.id === levelNumber) || LEVELS[0];
       this.bridgeStates = this.createBridgeStates(targetLevel);
+      this.nodeStates = this.createNodeStates(targetLevel);
+      this.hazardStates = this.createHazardStates(targetLevel);
+      this.hazardCooldown = 0;
       this.gardenCollider.setBridgeStates(this.bridgeStates);
       this.gardenCollider.setTerraceLimit(targetLevel.terraceCount || TERRACES.length);
       this.statusBanner = { text: "", tone: "info", timer: 0 };
@@ -1782,6 +1964,7 @@
       this.polariscope.isDraggingRotation = false;
       this.polariscope.dragMoved = false;
       this.polariscope.dragBridge = null;
+      this.polariscope.dragNode = null;
       this.polariscope.rotationFeedback = 0;
       this.polariscope.pointerActive = false;
       this.state.angleDegrees = this.getNormalizedAngleDegrees();
@@ -1810,6 +1993,12 @@
           "info",
           4.2
         );
+      } else if (targetLevel.id === 2) {
+        this.showStatusBanner(
+          "Level 2: Colorful Canopy — Align & activate Nodes 1–3, unlock Red/Amber/Cyan bridges & dodge branch-knot hazards!",
+          "info",
+          4.5
+        );
       }
 
       this.updateModeUI();
@@ -1821,9 +2010,10 @@
       if (!levelCfg || !levelCfg.goal || this.state.levelCompleted || this.state.completionShown) {
         return false;
       }
+      const allNodesActivated = this.nodeStates.every((n) => n.activated);
       const allActivated =
         this.bridgeStates.length > 0 && this.bridgeStates.every((b) => b.activated);
-      if (!allActivated) return false;
+      if (!allNodesActivated || !allActivated) return false;
 
       const distToGoal = Math.hypot(
         this.player.x - levelCfg.goal.x,
@@ -1885,6 +2075,12 @@
       }
       if (this.completeBridgesEl) {
         this.completeBridgesEl.textContent = `${this.state.activatedBridges} / ${this.state.totalBridges}`;
+      }
+      if (this.completeNodesStatEl) {
+        this.completeNodesStatEl.hidden = this.state.totalNodes === 0;
+      }
+      if (this.completeNodesEl) {
+        this.completeNodesEl.textContent = `${this.state.activatedNodes} / ${this.state.totalNodes}`;
       }
       if (this.nextLevelBtnEl && this.nextLevelLabelEl) {
         this.nextLevelLabelEl.textContent = nextLevel
@@ -1984,7 +2180,12 @@
             e.preventDefault();
           }
           if ((key === " " || key === "enter") && !e.repeat) {
-            this.tryActivateBridge();
+            const nearbyNode = this.nodeStates.find((n) => !n.activated && n.isPlayerNear);
+            if (nearbyNode) {
+              this.tryActivateNode(nearbyNode);
+            } else {
+              this.tryActivateBridge();
+            }
           }
           this.keysDown.add(key);
         }
@@ -2022,8 +2223,15 @@
         if (this.state.screen !== "playing" || this.state.levelCompleted) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
 
+        for (const node of this.nodeStates) {
+          node.isHovered = Math.hypot(lx - node.x, ly - node.y) <= node.radius + 14;
+        }
+
         if (this.polariscope.isDraggingRotation) {
-          const curAngle = Math.atan2(ly - this.polariscope.y, lx - this.polariscope.x);
+          const dragNode = this.polariscope.dragNode;
+          const pivotX = dragNode ? dragNode.x : this.polariscope.x;
+          const pivotY = dragNode ? dragNode.y : this.polariscope.y;
+          const curAngle = Math.atan2(ly - pivotY, lx - pivotX);
           const delta = Math.atan2(
             Math.sin(curAngle - this.polariscope.dragLastAngle),
             Math.cos(curAngle - this.polariscope.dragLastAngle)
@@ -2031,9 +2239,14 @@
           if (Math.abs(delta) > 0.012) {
             this.polariscope.dragMoved = true;
           }
-          this.polariscope.targetAngle += delta;
+          if (dragNode) {
+            dragNode.targetAngle += delta;
+            dragNode.rotationFeedback = 1;
+          } else {
+            this.polariscope.targetAngle += delta;
+            this.polariscope.rotationFeedback = 1;
+          }
           this.polariscope.dragLastAngle = curAngle;
-          this.polariscope.rotationFeedback = 1;
           return;
         }
 
@@ -2043,12 +2256,26 @@
       this.canvas.addEventListener("pointerdown", (e) => {
         if (this.state.screen !== "playing" || this.state.levelCompleted) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
+        const clickedNode = this.findNodeAtPoint(lx, ly);
         const clickedBridge = this.findBridgeAtPoint(lx, ly);
+
+        // Interacting directly with an unactivated polariscope node rotates/activates it independently
+        if (clickedNode && !clickedNode.activated) {
+          this.polariscope.isDraggingRotation = true;
+          this.polariscope.dragMoved = false;
+          this.polariscope.dragNode = clickedNode;
+          this.polariscope.dragBridge = null;
+          this.polariscope.dragStartLogical = { x: lx, y: ly };
+          this.polariscope.dragButton = e.button;
+          this.polariscope.dragLastAngle = Math.atan2(ly - clickedNode.y, lx - clickedNode.x);
+          return;
+        }
 
         // Dragging on the polariscope instrument (or right-click drag) rotates filters without moving player
         if (e.button === 2 || this.isPointOnPolariscope(lx, ly)) {
           this.polariscope.isDraggingRotation = true;
           this.polariscope.dragMoved = false;
+          this.polariscope.dragNode = null;
           this.polariscope.dragBridge = clickedBridge;
           this.polariscope.dragStartLogical = { x: lx, y: ly };
           this.polariscope.dragButton = e.button;
@@ -2073,12 +2300,19 @@
       const endRotationDrag = (e) => {
         if (this.state.levelCompleted) {
           this.polariscope.isDraggingRotation = false;
+          this.polariscope.dragNode = null;
           this.polariscope.dragBridge = null;
           this.polariscope.dragStartLogical = null;
           return;
         }
         if (this.polariscope.isDraggingRotation && !this.polariscope.dragMoved) {
-          if (this.polariscope.dragBridge && !this.polariscope.dragBridge.activated) {
+          if (this.polariscope.dragNode && !this.polariscope.dragNode.activated) {
+            if (this.polariscope.dragNode.isAngleAligned || this.polariscope.dragNode.isPlayerNear) {
+              this.tryActivateNode(this.polariscope.dragNode);
+            } else {
+              this.player.setTarget(this.polariscope.dragNode.x, this.polariscope.dragNode.y);
+            }
+          } else if (this.polariscope.dragBridge && !this.polariscope.dragBridge.activated) {
             this.tryActivateBridge(this.polariscope.dragBridge);
           } else if (
             this.polariscope.dragStartLogical &&
@@ -2092,6 +2326,7 @@
           }
         }
         this.polariscope.isDraggingRotation = false;
+        this.polariscope.dragNode = null;
         this.polariscope.dragBridge = null;
         this.polariscope.dragStartLogical = null;
       };
@@ -2103,8 +2338,14 @@
         (e) => {
           if (this.state.screen !== "playing" || this.state.levelCompleted) return;
           e.preventDefault();
-          this.polariscope.targetAngle += Math.sign(e.deltaY) * 0.14;
-          this.polariscope.rotationFeedback = 1;
+          const rotTarget = this.getActiveRotationTarget(true);
+          if (rotTarget.kind === "node") {
+            rotTarget.node.targetAngle += Math.sign(e.deltaY) * 0.14;
+            rotTarget.node.rotationFeedback = 1;
+          } else {
+            this.polariscope.targetAngle += Math.sign(e.deltaY) * 0.14;
+            this.polariscope.rotationFeedback = 1;
+          }
         },
         { passive: false }
       );
@@ -2303,15 +2544,21 @@
         this.barrierCycle.flash = Math.max(0, this.barrierCycle.flash - dt * 2.2);
       }
 
-      // Smooth & precise polariscope filter rotation
+      // Smooth & precise rotation for active Polariscope Node OR handheld Polariscope lens
       const rotateDir = this.getFilterRotationInput();
+      const rotTarget = this.getActiveRotationTarget();
       if (isActivePlay) {
         if (rotateDir !== 0) {
           this.polariscope.holdDuration = Math.min(0.28, this.polariscope.holdDuration + dt);
           const ramp = this.polariscope.holdDuration / 0.28;
           const angularSpeed = 0.95 + ramp * 1.45; // Fine precision on tap, swift sweep when held
-          this.polariscope.targetAngle += rotateDir * angularSpeed * dt;
-          this.polariscope.rotationFeedback = Math.min(1, this.polariscope.rotationFeedback + dt * 6);
+          if (rotTarget.kind === "node") {
+            rotTarget.node.targetAngle += rotateDir * angularSpeed * dt;
+            rotTarget.node.rotationFeedback = Math.min(1, rotTarget.node.rotationFeedback + dt * 6);
+          } else {
+            this.polariscope.targetAngle += rotateDir * angularSpeed * dt;
+            this.polariscope.rotationFeedback = Math.min(1, this.polariscope.rotationFeedback + dt * 6);
+          }
         } else {
           this.polariscope.holdDuration = 0;
         }
@@ -2327,7 +2574,9 @@
 
       const isActivelyRotating =
         isActivePlay &&
-        (rotateDir !== 0 || this.polariscope.isDraggingRotation || Math.abs(angleDiff) > 0.008);
+        (rotateDir !== 0 ||
+          (this.polariscope.isDraggingRotation && !this.polariscope.dragNode) ||
+          Math.abs(angleDiff) > 0.008);
 
       if (isActivelyRotating) {
         this.polariscope.rotationFeedback = Math.min(1, this.polariscope.rotationFeedback + dt * 5);
@@ -2335,12 +2584,14 @@
         this.polariscope.rotationFeedback = Math.max(0, this.polariscope.rotationFeedback - dt * 2.8);
       }
 
-      // Evaluate hidden stress line highlighting, alignment feedback & bridge animations
+      // Evaluate hidden stress lines, independent polariscope nodes, hazards & Sanctuary goal
       if (isActivePlay) {
         if (!this.state.hasRotated && Math.abs(this.polariscope.angle - levelCfg.initialAngle) > 0.12) {
           this.state.hasRotated = true;
         }
+        this.updateNodes(dt);
         this.updateStressLines(dt);
+        this.updateHazards(dt);
 
         // Detect crossing activated bridges to reach the level Sanctuary goal
         if (this.hasReachedLevelGoal(levelCfg)) {
@@ -2353,8 +2604,13 @@
       }
 
       // Sync HUD Filter Angle, barrier countdown bar & stress tracking
-      const newDegrees = this.getNormalizedAngleDegrees();
-      const newRotatingFlag = this.polariscope.rotationFeedback > 0.06;
+      const activeNode = rotTarget.kind === "node" ? rotTarget.node : null;
+      const newDegrees = activeNode
+        ? this.computePolarAlignment(activeNode.angle, activeNode.optimalDeg, levelCfg.toleranceDeg).angleDegrees
+        : this.getNormalizedAngleDegrees();
+      const newRotatingFlag = activeNode
+        ? activeNode.rotationFeedback > 0.06
+        : this.polariscope.rotationFeedback > 0.06;
       if (this.state.screen === "playing") {
         this.state.angleDegrees = newDegrees;
         this.state.isRotating = newRotatingFlag;
@@ -2393,20 +2649,100 @@
       this.polariscope.y += (this.polariscope.targetY - this.polariscope.y) * ease;
     }
 
+    updateNodes(dt) {
+      if (!this.nodeStates.length) return;
+      const levelCfg = this.getActiveLevelConfig();
+      const nodeTolerance = (levelCfg.toleranceDeg || 13) + 2;
+
+      for (const node of this.nodeStates) {
+        const diff = node.targetAngle - node.angle;
+        node.angle += diff * (1 - Math.exp(-dt * 16));
+        node.isPlayerNear = Math.hypot(this.player.x - node.x, this.player.y - node.y) <= 46;
+
+        const align = this.computePolarAlignment(node.angle, node.optimalDeg, nodeTolerance);
+        node.angularErrorDeg = align.errorDeg;
+        node.rotateHint = align.rotateHint;
+        node.isAngleAligned = align.isAligned;
+
+        const targetGlow = node.activated || node.isAngleAligned ? 1 : 0;
+        node.alignedGlow += (targetGlow - node.alignedGlow) * (1 - Math.exp(-dt * 10));
+
+        if (Math.abs(diff) > 0.008) {
+          node.rotationFeedback = Math.min(1, node.rotationFeedback + dt * 5);
+        } else {
+          node.rotationFeedback = Math.max(0, node.rotationFeedback - dt * 3);
+        }
+        if (node.activated && node.activateAnim < 1) {
+          node.activateAnim = Math.min(1, node.activateAnim + dt * 1.8);
+        }
+        if (node.rejectFeedback > 0) {
+          node.rejectFeedback = Math.max(0, node.rejectFeedback - dt * 2.4);
+        }
+      }
+    }
+
+    updateHazards(dt) {
+      if (this.hazardCooldown > 0) {
+        this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
+      }
+      if (!this.hazardStates.length) return;
+
+      for (const h of this.hazardStates) {
+        const phaseAngle = h.phase + this.state.time * h.speed;
+        h.x = h.baseX + Math.sin(phaseAngle) * h.rangeX;
+        h.y = h.baseY + Math.cos(phaseAngle * 1.4) * h.rangeY;
+        h.spin += dt * (2.2 + h.speed * 0.8);
+        if (h.hitFlash > 0) {
+          h.hitFlash = Math.max(0, h.hitFlash - dt * 2.5);
+        }
+
+        if (this.hazardCooldown <= 0) {
+          const dx = this.player.x - h.x;
+          const dy = this.player.y - h.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= h.radius + 9) {
+            this.hazardCooldown = 1.25;
+            h.hitFlash = 1;
+            const nx = dist > 0.01 ? dx / dist : -1;
+            const ny = dist > 0.01 ? dy / dist : 0;
+            const pushed = this.gardenCollider.resolveMovement(
+              this.player.x,
+              this.player.y,
+              this.player.x + nx * 24,
+              this.player.y + ny * 14
+            );
+            this.player.x = pushed.x;
+            this.player.y = pushed.y;
+            this.player.vx = 0;
+            this.player.vy = 0;
+            this.player.targetPoint = null;
+            this.state.score = Math.max(0, this.state.score - 35);
+            this.showStatusBanner(
+              "Branch-Knot Hazard Hit! Time your crossing around patrolling knots (-35 Score)",
+              "misaligned",
+              2.5
+            );
+            this.syncProgressAndHUD();
+          }
+        }
+      }
+    }
+
     updateStressLines(dt) {
       const levelCfg = this.getActiveLevelConfig();
-      const polarDeg = this.getNormalizedAngleDegrees() % 180;
       let stateChanged = false;
 
       for (const b of this.bridgeStates) {
         const midX = (b.x1 + b.x2) * 0.5;
         const midY = (b.y1 + b.y2) * 0.5;
 
-        let diff = ((polarDeg - b.optimalDeg) % 180 + 180) % 180;
-        if (diff > 90) diff -= 180;
-
-        b.angularErrorDeg = Math.round(Math.abs(diff));
-        b.rotateHint = diff > 0 ? "↺" : "↻";
+        const align = this.computePolarAlignment(
+          this.polariscope.angle,
+          b.optimalDeg,
+          levelCfg.toleranceDeg
+        );
+        b.angularErrorDeg = align.errorDeg;
+        b.rotateHint = align.rotateHint;
 
         let anyLineInside = false;
         for (const line of b.stressLines) {
@@ -2419,7 +2755,7 @@
         }
 
         b.isInspected = anyLineInside || this.isPointInsidePolariscope(midX, midY);
-        b.isAngleAligned = b.angularErrorDeg <= levelCfg.toleranceDeg;
+        b.isAngleAligned = align.isAligned;
         const wasAligned = b.isAligned;
         b.isAligned = b.isInspected && b.isAngleAligned;
         if (b.isAligned !== wasAligned) {
@@ -2508,10 +2844,18 @@
         this.drawTerrace(ctx, terrace);
       }
 
-      // Zen Garden dry-gravel ripples & Sanctuary goal marker
+      // Zen Garden dry-gravel ripples, optical node conduits & Sanctuary goal marker
       const activeLevel = this.getActiveLevelConfig();
       if (activeLevel.id === 1) {
         this.drawZenGardenDetails(ctx);
+      } else if (activeLevel.id === 2) {
+        this.drawColorfulCanopyAccents(ctx);
+      }
+      if (this.state.screen === "playing") {
+        for (const node of this.nodeStates) {
+          const bridge = this.bridgeStates[node.bridgeIndex];
+          if (bridge) this.drawNodeConduit(ctx, node, bridge);
+        }
       }
       if (this.state.screen === "playing" && activeLevel.goal) {
         this.drawSanctuaryGoal(ctx, activeLevel.goal);
@@ -2535,19 +2879,48 @@
         this.player.drawTargetMarker(ctx);
       }
 
-      // Depth-sorted terrace objects + miniature garden explorer
+      // Depth-sorted terrace objects, polariscope nodes, branch-knot hazards & explorer
       const depthItems = [
         { y: 313, draw: () => this.drawDistantGardenLantern(ctx, 1082, 286, 1.0) },
-        { y: this.player.y, draw: () => this.player.draw(ctx) },
+        {
+          y: this.player.y,
+          draw: () => {
+            if (this.hazardCooldown > 0) {
+              ctx.save();
+              ctx.globalAlpha = 0.55 + Math.sin(this.state.time * 28) * 0.35;
+              this.player.draw(ctx);
+              ctx.restore();
+            } else {
+              this.player.draw(ctx);
+            }
+          },
+        },
       ];
+      if (this.state.screen === "playing") {
+        for (const node of this.nodeStates) {
+          depthItems.push({ y: node.y, draw: () => this.drawPolariscopeNode(ctx, node) });
+        }
+        for (const hazard of this.hazardStates) {
+          depthItems.push({ y: hazard.y, draw: () => this.drawBranchKnotHazard(ctx, hazard) });
+        }
+      }
       for (const stone of STONES) {
         if (stone.y < 520) depthItems.push({ y: stone.y, draw: () => this.drawStoneCluster(ctx, stone) });
       }
       for (const plant of DECORATIVE_PLANTS) {
         if (plant.kind !== "lotus") depthItems.push({ y: plant.y, draw: () => this.drawDecorativePlant(ctx, plant) });
       }
-      for (const tree of BONSAI_TREES) {
-        depthItems.push({ y: tree.y, draw: () => this.drawBonsaiTree(ctx, tree) });
+      for (let i = 0; i < BONSAI_TREES.length; i++) {
+        const tree = BONSAI_TREES[i];
+        const themedTree =
+          activeLevel.treePalettes && activeLevel.treePalettes.length
+            ? {
+                ...tree,
+                palette: activeLevel.treePalettes[i % activeLevel.treePalettes.length],
+                blossomSpecks: true,
+              }
+            : tree;
+        depthItems.push({ y: tree.y, draw: () => this.drawBonsaiTree(ctx, themedTree) });
       }
       depthItems.sort((a, b) => a.y - b.y);
       for (const item of depthItems) {
@@ -2605,9 +2978,9 @@
 
       // Water basin fill with soft horizon reflection
       const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
-      waterGrad.addColorStop(0, PALETTE.waterTop);
-      waterGrad.addColorStop(0.35, "#132923");
-      waterGrad.addColorStop(1, PALETTE.waterDeep);
+      waterGrad.addColorStop(0, levelTheme.waterTop || PALETTE.waterTop);
+      waterGrad.addColorStop(0.35, levelTheme.waterTop || "#132923");
+      waterGrad.addColorStop(1, levelTheme.waterDeep || PALETTE.waterDeep);
       ctx.fillStyle = waterGrad;
       ctx.fillRect(0, horizonY, width, height - horizonY);
     }
@@ -4020,6 +4393,228 @@
         ctx.ellipse(455, 422, 46 + i * 11, 5 + i * 2, 0, Math.PI * 0.1, Math.PI * 0.9);
         ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    drawColorfulCanopyAccents(ctx) {
+      const t = this.state.time;
+      const canopyBoughs = [
+        { x: 540, y: 38, rx: 118, ry: 28, colors: ["rgba(143, 56, 88, 0.34)", "rgba(249, 180, 203, 0.24)"] },
+        { x: 760, y: 28, rx: 136, ry: 32, colors: ["rgba(140, 98, 28, 0.34)", "rgba(246, 211, 101, 0.24)"] },
+        { x: 1015, y: 42, rx: 145, ry: 34, colors: ["rgba(72, 54, 117, 0.36)", "rgba(184, 157, 242, 0.24)"] },
+        { x: 1190, y: 58, rx: 104, ry: 28, colors: ["rgba(125, 41, 34, 0.38)", "rgba(242, 129, 94, 0.26)"] },
+      ];
+
+      ctx.save();
+      for (let i = 0; i < canopyBoughs.length; i++) {
+        const b = canopyBoughs[i];
+        const sway = Math.sin(t * 0.9 + i * 1.3) * 4;
+        ctx.fillStyle = b.colors[0];
+        ctx.beginPath();
+        ctx.ellipse(b.x + sway, b.y, b.rx, b.ry, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = b.colors[1];
+        ctx.beginPath();
+        ctx.ellipse(b.x + sway + 14, b.y + 8, b.rx * 0.68, b.ry * 0.65, 0.06, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawNodeConduit(ctx, node, bridge) {
+      const t = this.state.time;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(node.x, node.y - 6);
+      ctx.quadraticCurveTo(
+        (node.x + bridge.x1) * 0.5,
+        Math.min(node.y, bridge.y1) - 18,
+        bridge.x1,
+        bridge.y1
+      );
+
+      if (node.activated) {
+        const pulse = 0.55 + Math.sin(t * 4.5 + node.index) * 0.25;
+        ctx.strokeStyle = `rgba(107, 238, 198, ${0.42 * pulse})`;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.strokeStyle = "#b8ffe3";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      } else {
+        ctx.setLineDash([4, 5]);
+        ctx.lineDashOffset = -t * 18;
+        ctx.strokeStyle = node.isAngleAligned
+          ? "rgba(116, 245, 196, 0.68)"
+          : "rgba(223, 176, 109, 0.42)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawPolariscopeNode(ctx, node) {
+      const t = this.state.time;
+      const deg = Math.round((((node.angle * 180) / Math.PI) % 360 + 360) % 360);
+      const activeGlow = node.activated ? 1 : node.alignedGlow;
+
+      ctx.save();
+      ctx.translate(node.x, node.y);
+
+      // Ground halo showing alignment or activation state
+      const haloR = node.activated ? 28 : node.isAngleAligned ? 26 : 20;
+      const halo = ctx.createRadialGradient(0, -6, 3, 0, -6, haloR);
+      if (node.rejectFeedback > 0.05) {
+        halo.addColorStop(0, `rgba(245, 118, 112, ${0.55 * node.rejectFeedback})`);
+        halo.addColorStop(1, "rgba(245, 118, 112, 0)");
+      } else if (node.activated || node.isAngleAligned) {
+        halo.addColorStop(0, `rgba(107, 238, 198, ${0.35 + activeGlow * 0.28})`);
+        halo.addColorStop(1, "rgba(107, 238, 198, 0)");
+      } else {
+        halo.addColorStop(0, node.isPlayerNear || node.isHovered ? "rgba(75, 232, 224, 0.28)" : "rgba(223, 176, 109, 0.16)");
+        halo.addColorStop(1, "rgba(75, 232, 224, 0)");
+      }
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, -10, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stone pedestal base
+      ctx.fillStyle = PALETTE.stoneDark;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 14, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.lensBronze;
+      ctx.fillRect(-5, -12, 10, 12);
+
+      // Rotating optical node dial
+      ctx.save();
+      ctx.translate(0, -18);
+
+      // Target alignment notch on outer brass bezel
+      const optRad = (node.optimalDeg * Math.PI) / 180;
+      ctx.fillStyle = node.activated || node.isAngleAligned ? "#9bfae0" : "#dfb06d";
+      ctx.beginPath();
+      ctx.arc(Math.cos(optRad) * 16.5, Math.sin(optRad) * 16.5, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = node.activated
+        ? "#b8ffe3"
+        : node.isAngleAligned
+          ? "#6be4d2"
+          : node.isPlayerNear || node.isHovered
+            ? PALETTE.lensCyan
+            : PALETTE.lensRim;
+      ctx.lineWidth = node.activated || node.isAngleAligned ? 2.4 : 1.7;
+      ctx.beginPath();
+      ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner crystal lens + rotating polarization needle
+      ctx.fillStyle = node.activated
+        ? "rgba(107, 238, 198, 0.34)"
+        : node.isAngleAligned
+          ? "rgba(75, 232, 224, 0.28)"
+          : "rgba(92, 162, 255, 0.18)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(node.angle);
+      ctx.strokeStyle = node.activated || node.isAngleAligned ? "#e8fff5" : PALETTE.lensCyan;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(-10, 0);
+      ctx.lineTo(10, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = node.activated ? "#74f5c4" : PALETTE.lensViolet;
+      ctx.beginPath();
+      ctx.arc(10, 0, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Compact node status / angle badge
+      if (!node.activated && (node.isPlayerNear || node.isHovered || node.rotationFeedback > 0.05 || node.isAngleAligned)) {
+        const badgeText = node.isAngleAligned
+          ? `${String(deg).padStart(3, "0")}° ✓ Ready`
+          : `${String(deg).padStart(3, "0")}° ${node.rotateHint}`;
+        ctx.font = "700 9.5px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const bw = ctx.measureText(badgeText).width + 12;
+        ctx.fillStyle = "rgba(15, 28, 22, 0.9)";
+        ctx.strokeStyle = node.isAngleAligned ? "#6be4a8" : PALETTE.lensRim;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(-bw * 0.5, -45, bw, 15, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = node.isAngleAligned ? "#b8fbd8" : "#f4efe4";
+        ctx.fillText(badgeText, 0, -37.2);
+      } else if (node.activated && Math.sin(t * 2 + node.index) > -1) {
+        ctx.font = "700 9px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#b8fbd8";
+        ctx.fillText(`N${node.index + 1} ✓`, 0, -35);
+      }
+
+      ctx.restore();
+    }
+
+    drawBranchKnotHazard(ctx, hazard) {
+      const t = this.state.time;
+      const pulse = 0.65 + Math.sin(t * 5.2 + hazard.index) * 0.35;
+
+      ctx.save();
+      ctx.translate(hazard.x, hazard.y);
+
+      // Soft ground shadow & crimson danger aura on terrace
+      ctx.fillStyle = "rgba(10, 14, 12, 0.36)";
+      ctx.beginPath();
+      ctx.ellipse(0, 3, hazard.radius * 0.95, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const aura = ctx.createRadialGradient(0, -6, 2, 0, -6, hazard.radius + 9);
+      aura.addColorStop(0, `rgba(255, 88, 72, ${0.42 * pulse + hazard.hitFlash * 0.35})`);
+      aura.addColorStop(1, "rgba(255, 88, 72, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -6, hazard.radius + 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating gnarled branch-knot body & jagged thorns
+      ctx.save();
+      ctx.translate(0, -7);
+      ctx.rotate(hazard.spin);
+      ctx.strokeStyle = "#3a2119";
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = "round";
+      for (let i = 0; i < 5; i++) {
+        const a = (Math.PI * 2 * i) / 5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * (hazard.radius + 2.5), Math.sin(a) * (hazard.radius + 2.5));
+        ctx.stroke();
+      }
+
+      // Dark knotted wood core + glowing amber/crimson sap eye
+      ctx.fillStyle = "#4d2b1f";
+      ctx.strokeStyle = "#ff785a";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, hazard.radius * 0.68, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = hazard.hitFlash > 0.2 ? "#fff0d6" : "#ff9b52";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.restore();
     }
 
