@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bonsai Polariscope — G0648</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="game-shell" class="game-shell">
+    <!-- Top Bar: Game Title & HUD -->
+    <header class="hud-bar" aria-label="Game status and HUD">
+      <div class="brand-group">
+        <div class="brand-emblem" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1 class="game-title">Bonsai Polariscope</h1>
+          <p class="game-meta">
+            <span class="meta-pill">G0648</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>Adventure</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span class="meta-difficulty">Hard</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="hud-metrics" role="status" aria-live="polite">
+        <div class="hud-card">
+          <span class="hud-label">Level</span>
+          <strong id="hud-level" class="hud-value">01</strong>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Score</span>
+          <strong id="hud-score" class="hud-value">0000</strong>
+        </div>
+        <div class="hud-card hud-card-progress">
+          <div class="hud-progress-head">
+            <span class="hud-label">Progress</span>
+            <strong id="hud-progress-text" class="hud-value">0%</strong>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Single-Screen Canvas Stage -->
+    <main class="canvas-stage">
+      <canvas id="game-canvas" aria-label="Bonsai Polariscope miniature garden canvas"></canvas>
+    </main>
+
+    <!-- Instruction Area for Future Controls -->
+    <footer class="controls-hint" aria-label="Upcoming controls guide">
+      <div class="hint-item">
+        <span class="key-badge">A / D</span>
+        <span class="key-badge">← / →</span>
+        <span class="hint-text">Traverse garden terraces</span>
+      </div>
+      <div class="hint-item">
+        <span class="key-badge">Q / E</span>
+        <span class="key-badge">Drag / Wheel</span>
+        <span class="hint-text">Rotate polariscope to reveal bridge stress lines</span>
+      </div>
+      <div class="hint-item">
+        <span class="key-badge">Space</span>
+        <span class="key-badge">Tap</span>
+        <span class="hint-text">Step across stabilized crystal spans</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+
+</html>
