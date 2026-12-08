@@ -226,62 +226,249 @@
     },
     {
       id: 3,
-      name: "Maple Cascade Basin",
-      spans: "3 Spans · 12 Stress Lines",
-      swatch: "#e38c52",
-      skyTop: "#1e1a18",
-      skyMid: "#362b24",
-      skyHorizon: "#594333",
-      sunGlow: "rgba(232, 165, 98, 0.26)",
+      name: "Crystal Terrace",
+      spans: "3 Crystal Spans · 4 Connected Nodes",
+      swatch: "#5cc8e6",
+      skyTop: "#0e1d28",
+      skyMid: "#193547",
+      skyHorizon: "#2a5468",
+      sunGlow: "rgba(138, 228, 248, 0.25)",
+      waterTop: "#132938",
+      waterDeep: "#09151e",
       terraceCount: 4,
       initialAngle: 0.95,
-      toleranceDeg: 12,
-      phaseDuration: 3.4,
-      goal: { x: 1175, y: 318, radius: 22, label: "Maple Sanctuary" },
+      toleranceDeg: 10,
+      phaseDuration: 3.1,
+      goal: { x: 1175, y: 318, radius: 22, label: "Crystal Sanctuary" },
+      treePalettes: [
+        ["#1c4f57", "#32838c", "#74d4d4"],
+        ["#234b6b", "#407da6", "#87c4eb"],
+        ["#2a5c54", "#469484", "#8ce0c8"],
+        ["#214263", "#4979ad", "#9ccbf5"],
+      ],
       bridgeConfigs: [
-        { bridgeIndex: 0, optimalDeg: 24, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { bridgeIndex: 1, optimalDeg: 84, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { bridgeIndex: 2, optimalDeg: 138, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 0, shape: "faceted", optimalDeg: 142, requiredPhase: "amber", stressRatios: [0.16, 0.39, 0.62, 0.85] },
+        { bridgeIndex: 1, shape: "arched", optimalDeg: 32, requiredPhase: "cyan", stressRatios: [0.16, 0.39, 0.62, 0.85] },
+        { bridgeIndex: 2, shape: "scurve", optimalDeg: 108, requiredPhase: "red", stressRatios: [0.14, 0.32, 0.5, 0.68, 0.86] },
+      ],
+      nodeConfigs: [
+        { bridgeIndex: 0, x: 264, y: 472, initialDeg: 38, optimalDeg: 142, label: "Crystal Node 1" },
+        { bridgeIndex: 1, x: 422, y: 423, initialDeg: 120, optimalDeg: 78, label: "Relay Node 2A" },
+        { bridgeIndex: 1, requiresNodeIndex: 1, x: 548, y: 428, initialDeg: 150, optimalDeg: 26, label: "Relay Node 2B" },
+        { bridgeIndex: 2, x: 876, y: 367, initialDeg: 25, optimalDeg: 116, label: "Crystal Node 3" },
       ],
     },
     {
       id: 4,
-      name: "Jade Lantern Cliff",
-      spans: "3 Spans · 13 Stress Lines",
+      name: "Overgrowth Valley",
+      spans: "3 Spans · 5 Briar Hazards · Fast Phases",
       swatch: "#6bc4a6",
-      skyTop: "#0e2220",
-      skyMid: "#183934",
-      skyHorizon: "#28584e",
-      sunGlow: "rgba(126, 224, 197, 0.24)",
+      skyTop: "#0c1d13",
+      skyMid: "#173422",
+      skyHorizon: "#275035",
+      sunGlow: "rgba(154, 232, 146, 0.24)",
+      waterTop: "#122b1d",
+      waterDeep: "#08140d",
       terraceCount: 4,
       initialAngle: 1.48,
       toleranceDeg: 10,
-      phaseDuration: 3.1,
-      goal: { x: 1175, y: 318, radius: 22, label: "Jade Sanctuary" },
+      phaseDuration: 2.25,
+      goal: { x: 1175, y: 318, radius: 22, label: "Overgrowth Sanctuary" },
+      treePalettes: [
+        ["#1e4522", "#357438", "#6ec264"],
+        ["#274d2b", "#458246", "#8ad177"],
+        ["#24421d", "#4c7834", "#9ec95b"],
+        ["#184231", "#2c7353", "#64c493"],
+      ],
       bridgeConfigs: [
-        { bridgeIndex: 0, optimalDeg: 48, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { bridgeIndex: 1, optimalDeg: 106, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { bridgeIndex: 2, optimalDeg: 158, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { bridgeIndex: 0, shape: "arched", optimalDeg: 46, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 1, shape: "scurve", optimalDeg: 106, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 2, shape: "faceted", optimalDeg: 158, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+      ],
+      nodeConfigs: [
+        { bridgeIndex: 1, x: 426, y: 423, initialDeg: 15, optimalDeg: 92, label: "Vine Node 1" },
+        { bridgeIndex: 2, x: 874, y: 367, initialDeg: 140, optimalDeg: 48, label: "Briar Node 2" },
+      ],
+      hazards: [
+        {
+          kind: "knot",
+          pattern: "vertical",
+          terraceIndex: 0,
+          baseX: 256,
+          baseY: 474,
+          rangeX: 0,
+          rangeY: 11,
+          speed: 1.55,
+          phase: 0.3,
+          radius: 10,
+          safeSpot: { x: 214, y: 479 },
+          label: "Root Vine Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "horizontal",
+          terraceIndex: 1,
+          baseX: 520,
+          baseY: 429,
+          rangeX: 46,
+          rangeY: 0,
+          speed: 1.25,
+          phase: 0.9,
+          radius: 10.5,
+          safeSpot: { x: 422, y: 422 },
+          label: "Thorn Creeper Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "orbit",
+          terraceIndex: 2,
+          baseX: 742,
+          baseY: 369,
+          rangeX: 26,
+          rangeY: 9,
+          speed: 1.45,
+          phase: 1.7,
+          radius: 10,
+          pulseRange: 2.5,
+          safeSpot: { x: 706, y: 374 },
+          label: "Canopy Weaver Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "vertical",
+          terraceIndex: 2,
+          baseX: 856,
+          baseY: 370,
+          rangeX: 0,
+          rangeY: 12,
+          speed: 1.65,
+          phase: 2.4,
+          radius: 10.5,
+          safeSpot: { x: 896, y: 376 },
+          label: "Overgrowth Whip Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "horizontal",
+          terraceIndex: 3,
+          baseX: 1108,
+          baseY: 325,
+          rangeX: 40,
+          rangeY: 0,
+          speed: 1.35,
+          phase: 1.2,
+          radius: 10,
+          safeSpot: { x: 1020, y: 324 },
+          label: "Valley Sentinel Knot",
+        },
       ],
     },
     {
       id: 5,
-      name: "Moonlit Sanctuary",
-      spans: "3 Spans · 14 Stress Lines",
+      name: "Polariscope Master",
+      spans: "All Mechanics · 4 Nodes · 5 Hazards · Master Puzzle",
       swatch: "#dfb06d",
-      skyTop: "#0c141d",
-      skyMid: "#142433",
-      skyHorizon: "#223b4a",
-      sunGlow: "rgba(220, 228, 248, 0.22)",
+      skyTop: "#0a101d",
+      skyMid: "#17253d",
+      skyHorizon: "#2c3f5f",
+      sunGlow: "rgba(232, 224, 255, 0.28)",
+      waterTop: "#101b2e",
+      waterDeep: "#070c17",
       terraceCount: 4,
       initialAngle: 2.02,
-      toleranceDeg: 9,
-      phaseDuration: 2.8,
-      goal: { x: 1175, y: 318, radius: 22, label: "Moonlit Sanctuary" },
+      toleranceDeg: 8,
+      phaseDuration: 2.05,
+      goal: { x: 1175, y: 318, radius: 22, label: "Master Sanctuary" },
+      treePalettes: [
+        ["#52356b", "#8b5ba8", "#dcb6f5"],
+        ["#1e5257", "#368a88", "#88e6d4"],
+        ["#8a4752", "#c96f82", "#fac2cc"],
+        ["#695022", "#b38939", "#f2d680"],
+      ],
       bridgeConfigs: [
-        { bridgeIndex: 0, optimalDeg: 18, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { bridgeIndex: 1, optimalDeg: 74, requiredPhase: "cyan", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
-        { bridgeIndex: 2, optimalDeg: 132, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { bridgeIndex: 0, shape: "scurve", optimalDeg: 22, requiredPhase: "red", stressRatios: [0.15, 0.33, 0.5, 0.67, 0.85] },
+        { bridgeIndex: 1, shape: "faceted", optimalDeg: 88, requiredPhase: "cyan", stressRatios: [0.15, 0.33, 0.5, 0.67, 0.85] },
+        { bridgeIndex: 2, shape: "arched", optimalDeg: 146, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.5, 0.67, 0.85] },
+      ],
+      nodeConfigs: [
+        { bridgeIndex: 0, x: 266, y: 472, initialDeg: 112, optimalDeg: 28, label: "Master Node 1" },
+        { bridgeIndex: 1, x: 424, y: 423, initialDeg: 15, optimalDeg: 136, label: "Master Node 2" },
+        { bridgeIndex: 2, x: 734, y: 368, initialDeg: 148, optimalDeg: 62, label: "Apex Node 3A" },
+        { bridgeIndex: 2, requiresNodeIndex: 2, x: 876, y: 367, initialDeg: 40, optimalDeg: 164, label: "Apex Node 3B" },
+      ],
+      hazards: [
+        {
+          kind: "knot",
+          pattern: "horizontal",
+          terraceIndex: 0,
+          baseX: 228,
+          baseY: 482,
+          rangeX: 34,
+          rangeY: 0,
+          speed: 1.45,
+          phase: 0.4,
+          radius: 10,
+          safeSpot: { x: 184, y: 480 },
+          label: "Twilight Briar Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "orbit",
+          terraceIndex: 1,
+          baseX: 504,
+          baseY: 429,
+          rangeX: 36,
+          rangeY: 8,
+          speed: 1.5,
+          phase: 1.2,
+          radius: 10,
+          pulseRange: 2.5,
+          safeSpot: { x: 416, y: 424 },
+          label: "Prism Orbit Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "vertical",
+          terraceIndex: 2,
+          baseX: 794,
+          baseY: 370,
+          rangeX: 0,
+          rangeY: 13,
+          speed: 1.7,
+          phase: 2.0,
+          radius: 10.5,
+          safeSpot: { x: 716, y: 370 },
+          label: "Sanctuary Gale Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "pulse",
+          terraceIndex: 3,
+          baseX: 1044,
+          baseY: 325,
+          rangeX: 16,
+          rangeY: 8,
+          speed: 1.65,
+          phase: 0.6,
+          radius: 10,
+          pulseRange: 3.0,
+          safeSpot: { x: 1012, y: 322 },
+          label: "Pulse Thorn Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "horizontal",
+          terraceIndex: 3,
+          baseX: 1126,
+          baseY: 328,
+          rangeX: 32,
+          rangeY: 0,
+          speed: 1.55,
+          phase: 2.8,
+          radius: 10,
+          safeSpot: { x: 1188, y: 324 },
+          label: "Moonlit Guardian Knot",
+        },
       ],
     },
   ]);
@@ -1752,12 +1939,19 @@
           shape: cfg.shape || baseBridge.shape,
         };
         const phaseSpec = getBarrierPhaseSpec(cfg.requiredPhase);
-        const linkedNodeIndex = nodeConfigs.findIndex((n) => (n.bridgeIndex ?? -1) === index);
+        const linkedNodeIndices = [];
+        nodeConfigs.forEach((n, nodeIdx) => {
+          if ((n.bridgeIndex ?? -1) === index) {
+            linkedNodeIndices.push(nodeIdx);
+          }
+        });
+        const linkedNodeIndex = linkedNodeIndices.length > 0 ? linkedNodeIndices[0] : -1;
 
         return {
           ...bridge,
           index,
           linkedNodeIndex,
+          linkedNodeIndices,
           optimalDeg: cfg.optimalDeg,
           optimalAngle: (cfg.optimalDeg * Math.PI) / 180,
           requiredPhase: phaseSpec.id,
@@ -1799,6 +1993,7 @@
         return {
           index,
           bridgeIndex: cfg.bridgeIndex ?? index,
+          requiresNodeIndex: cfg.requiresNodeIndex ?? -1,
           x: cfg.x,
           y: cfg.y,
           radius: 22,
@@ -1971,6 +2166,18 @@
 
     tryActivateNode(node) {
       if (!node || node.activated) return;
+      if (node.requiresNodeIndex >= 0) {
+        const upstream = this.nodeStates[node.requiresNodeIndex];
+        if (upstream && !upstream.activated) {
+          node.rejectFeedback = 1;
+          upstream.rejectFeedback = 1;
+          this.showStatusBanner(
+            `${node.label} Locked: Energize connected ${upstream.label} (${String(upstream.optimalDeg).padStart(3, "0")}°) first!`,
+            "misaligned"
+          );
+          return;
+        }
+      }
       if (!node.isAngleAligned) {
         node.rejectFeedback = 1;
         this.showStatusBanner(
@@ -1986,8 +2193,11 @@
       this.audio.playPolariscopeActivate();
       const doneNodes = this.nodeStates.filter((n) => n.activated).length;
       const spanNum = node.bridgeIndex + 1;
+      const pendingRelay = this.nodeStates.find((n) => !n.activated && n.requiresNodeIndex === node.index);
       this.showStatusBanner(
-        `${node.label} Activated (${doneNodes}/${this.nodeStates.length})! Optical beam linked to Span ${spanNum} (+100)`,
+        pendingRelay
+          ? `${node.label} Energized (${doneNodes}/${this.nodeStates.length})! Relay beam passed to ${pendingRelay.label} (+100)`
+          : `${node.label} Activated (${doneNodes}/${this.nodeStates.length})! Optical beam linked to Span ${spanNum} (+100)`,
         "aligned",
         3.2
       );
@@ -2023,8 +2233,14 @@
 
       if (!target || target.activated) return;
 
-      if (target.linkedNodeIndex >= 0) {
-        const linkedNode = this.nodeStates[target.linkedNodeIndex];
+      const requiredNodeIndices =
+        target.linkedNodeIndices && target.linkedNodeIndices.length
+          ? target.linkedNodeIndices
+          : target.linkedNodeIndex >= 0
+            ? [target.linkedNodeIndex]
+            : [];
+      for (const nodeIdx of requiredNodeIndices) {
+        const linkedNode = this.nodeStates[nodeIdx];
         if (linkedNode && !linkedNode.activated) {
           target.rejectFeedback = 1;
           linkedNode.rejectFeedback = 1;
@@ -2174,6 +2390,8 @@
     getGameplayObjectiveInfo(levelCfg) {
       const currentPhase = this.getCurrentBarrierPhase();
       const nextBridge = this.bridgeStates.find((b) => !b.activated);
+      const hasHazards = this.hazardStates.length > 0;
+      const hasNodes = this.nodeStates.length > 0;
 
       if (this.state.levelCompleted) {
         return {
@@ -2197,6 +2415,7 @@
           };
         }
         const goalLabel = (levelCfg.goal && levelCfg.goal.label) || "Sanctuary";
+        const finalTerraceNum = levelCfg.terraceCount || 4;
         return {
           isTutorial: false,
           stepLabel: levelCfg.id === 1 ? "Step 4 / 4" : "Final Step",
@@ -2205,18 +2424,26 @@
           text:
             levelCfg.id === 1
               ? `Bridge unlocked! Cross the glowing crystal bridge to the ${goalLabel} on Terrace 2.`
-              : levelCfg.id === 2
-                ? `All nodes & bridges unlocked! Dodge moving branch-knot hazards and enter the ${goalLabel} on Terrace 4.`
-                : `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
+              : hasHazards || hasNodes
+                ? `All ${hasNodes ? "nodes & " : ""}crystal bridges unlocked! ${hasHazards ? "Dodge moving branch-knot hazards and enter" : "Cross to"} the ${goalLabel} on Terrace ${finalTerraceNum}.`
+                : `All bridges activated! Cross to the ${goalLabel} on Terrace ${finalTerraceNum} to complete Level ${levelCfg.id}.`,
         };
       }
 
       const optAngle = String(nextBridge.optimalDeg).padStart(3, "0");
       const spanNum = nextBridge.index + 1;
-      const linkedNode =
-        nextBridge.linkedNodeIndex >= 0 ? this.nodeStates[nextBridge.linkedNodeIndex] : null;
-      if (linkedNode && !linkedNode.activated) {
+      const bridgeNodeIndices =
+        nextBridge.linkedNodeIndices && nextBridge.linkedNodeIndices.length
+          ? nextBridge.linkedNodeIndices
+          : nextBridge.linkedNodeIndex >= 0
+            ? [nextBridge.linkedNodeIndex]
+            : [];
+      const linkedNode = bridgeNodeIndices
+        .map((idx) => this.nodeStates[idx])
+        .find((n) => n && !n.activated) || null;
+      if (linkedNode) {
         const nodeTarget = String(linkedNode.optimalDeg).padStart(3, "0");
+        const hazardTip = hasHazards ? " and avoid branch-knot hazards" : "";
         return {
           isTutorial: false,
           stepLabel: `Node ${linkedNode.index + 1} / ${this.nodeStates.length}`,
@@ -2224,7 +2451,7 @@
           title: "",
           text: linkedNode.isAngleAligned
             ? `${linkedNode.label} aligned (${nodeTarget}°)! Press Space or Tap the Node to energize Span ${spanNum}.`
-            : `Rotate ${linkedNode.label} toward ${nodeTarget}° (drag Node or stand near & use A/D / Wheel) and avoid branch-knot hazards.`,
+            : `Rotate ${linkedNode.label} toward ${nodeTarget}° (drag Node or stand near & use A/D / Wheel)${hazardTip}.`,
         };
       }
       if (levelCfg.id === 1 && !this.state.hasMoved && !nextBridge.isInspected) {
@@ -2245,7 +2472,7 @@
           text:
             levelCfg.id === 1
               ? `Rotate the polariscope toward ${optAngle}° (A/D, ←/→, Wheel, or Drag Lens) to illuminate all stress lines.`
-              : `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines${levelCfg.id === 2 ? " (dodge branch-knots!)" : ""}.`,
+              : `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines${hasHazards ? " (dodge branch-knots!)" : ""}.`,
         };
       }
       if (currentPhase.id !== nextBridge.requiredPhase) {
@@ -2288,7 +2515,15 @@
     }
 
     advanceTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen || this.state.gameOver) return;
+      if (
+        this.state.level !== 1 ||
+        this.state.tutorialCompleted ||
+        this.state.paused ||
+        this.state.restartPromptOpen ||
+        this.state.gameOver ||
+        this.state.levelCompleted ||
+        this.state.gameVictory
+      ) return;
       if (this.state.tutorialStep + 1 < LEVEL1_TUTORIAL_STEPS.length) {
         this.state.tutorialStep += 1;
       } else {
@@ -2298,7 +2533,15 @@
     }
 
     skipTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen || this.state.gameOver) return;
+      if (
+        this.state.level !== 1 ||
+        this.state.tutorialCompleted ||
+        this.state.paused ||
+        this.state.restartPromptOpen ||
+        this.state.gameOver ||
+        this.state.levelCompleted ||
+        this.state.gameVictory
+      ) return;
       this.state.tutorialCompleted = true;
       this.syncProgressAndHUD();
     }
@@ -2324,7 +2567,14 @@
       // Floating canvas card reserved strictly for the dismissible Level 1 interactive tutorial
       if (!this.objectiveBannerEl) return;
       const showTutorialCard =
-        isPlaying && levelCfg.id === 1 && !this.state.tutorialCompleted && !this.state.levelCompleted;
+        isPlaying &&
+        levelCfg.id === 1 &&
+        !this.state.tutorialCompleted &&
+        !this.state.levelCompleted &&
+        !this.state.gameOver &&
+        !this.state.gameVictory &&
+        !this.state.paused &&
+        !this.state.restartPromptOpen;
       this.objectiveBannerEl.hidden = !showTutorialCard;
       if (!showTutorialCard) return;
 
@@ -2671,6 +2921,24 @@
           "Level 2: Colorful Canopy — Align & activate Nodes 1–3, unlock Red/Amber/Cyan bridges & dodge branch-knot hazards!",
           "info",
           4.5
+        );
+      } else if (targetLevel.id === 3) {
+        this.showStatusBanner(
+          "Level 3: Crystal Terrace — Harmonize 4 connected optical nodes across faceted crystal spans!",
+          "info",
+          4.5
+        );
+      } else if (targetLevel.id === 4) {
+        this.showStatusBanner(
+          "Level 4: Overgrowth Valley — Time faster barrier phases while weaving past 5 moving branch-knot hazards!",
+          "info",
+          4.5
+        );
+      } else if (targetLevel.id === 5) {
+        this.showStatusBanner(
+          "Level 5: Polariscope Master — Master every crystal span, connected node relay, fast barrier & moving hazard!",
+          "info",
+          4.8
         );
       }
 
@@ -3130,9 +3398,11 @@
             e.preventDefault();
           }
           if ((key === " " || key === "enter") && !e.repeat) {
+            const hoveredAlignedNode = this.nodeStates.find((n) => !n.activated && n.isHovered);
             const nearbyNode = this.nodeStates.find((n) => !n.activated && n.isPlayerNear);
-            if (nearbyNode) {
-              this.tryActivateNode(nearbyNode);
+            const targetNode = hoveredAlignedNode || nearbyNode;
+            if (targetNode) {
+              this.tryActivateNode(targetNode);
             } else {
               this.tryActivateBridge();
             }
@@ -3927,18 +4197,28 @@
         this.drawTerrace(ctx, terrace);
       }
 
-      // Zen Garden dry-gravel ripples, optical node conduits & Sanctuary goal marker
+      // Zen Garden, Canopy, Crystal, Overgrowth & Master level atmosphere accents
       const activeLevel = this.getActiveLevelConfig();
       if (activeLevel.id === 1) {
         this.drawZenGardenDetails(ctx);
       } else if (activeLevel.id === 2) {
         this.drawColorfulCanopyAccents(ctx);
+      } else if (activeLevel.id === 3) {
+        this.drawCrystalTerraceAccents(ctx);
+      } else if (activeLevel.id === 4) {
+        this.drawOvergrowthValleyAccents(ctx);
+      } else if (activeLevel.id === 5) {
+        this.drawMasterSanctuaryAccents(ctx);
       }
       if (this.state.screen === "playing") {
         for (const hazard of this.hazardStates) {
           this.drawHazardPatrolTrack(ctx, hazard);
         }
         for (const node of this.nodeStates) {
+          if (node.requiresNodeIndex >= 0) {
+            const upstream = this.nodeStates[node.requiresNodeIndex];
+            if (upstream) this.drawNodeRelayLink(ctx, upstream, node);
+          }
           const bridge = this.bridgeStates[node.bridgeIndex];
           if (bridge) this.drawNodeConduit(ctx, node, bridge);
         }
@@ -5505,6 +5785,117 @@
         ctx.beginPath();
         ctx.ellipse(b.x + sway + 14, b.y + 8, b.rx * 0.68, b.ry * 0.65, 0.06, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawCrystalTerraceAccents(ctx) {
+      const t = this.state.time;
+      ctx.save();
+      // Faceted quartz monolith spires rising along distant water terrace edges
+      const spires = [
+        { x: 245, y: 540, w: 18, h: 52 },
+        { x: 642, y: 510, w: 22, h: 66 },
+        { x: 960, y: 472, w: 20, h: 58 },
+        { x: 1185, y: 455, w: 16, h: 48 },
+      ];
+      for (let i = 0; i < spires.length; i++) {
+        const s = spires[i];
+        const glint = 0.22 + Math.sin(t * 2.1 + i * 1.4) * 0.1;
+        const grad = ctx.createLinearGradient(s.x, s.y - s.h, s.x, s.y);
+        grad.addColorStop(0, `rgba(164, 244, 255, ${glint + 0.12})`);
+        grad.addColorStop(1, "rgba(48, 118, 146, 0.08)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y - s.h);
+        ctx.lineTo(s.x + s.w * 0.6, s.y - s.h * 0.35);
+        ctx.lineTo(s.x + s.w * 0.35, s.y);
+        ctx.lineTo(s.x - s.w * 0.35, s.y);
+        ctx.lineTo(s.x - s.w * 0.6, s.y - s.h * 0.35);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawOvergrowthValleyAccents(ctx) {
+      const t = this.state.time;
+      ctx.save();
+      // Hanging creeping canopy vines & wild emerald foliage tendrils along top borders
+      const anchors = [160, 310, 480, 640, 820, 995, 1140];
+      for (let i = 0; i < anchors.length; i++) {
+        const vx = anchors[i];
+        const len = 72 + (i % 3) * 34;
+        const sway = Math.sin(t * 1.35 + i * 0.9) * 8;
+        ctx.strokeStyle = i % 2 === 0 ? "rgba(56, 122, 68, 0.56)" : "rgba(86, 152, 82, 0.48)";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(vx, -4);
+        ctx.quadraticCurveTo(vx + sway * 0.45, len * 0.52, vx + sway, len);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(120, 204, 112, 0.52)";
+        for (let ly = 20; ly < len; ly += 18) {
+          const frac = ly / len;
+          const lx = vx + sway * frac * frac;
+          ctx.beginPath();
+          ctx.ellipse(lx + (ly % 36 === 20 ? 5 : -5), ly, 4.5, 2.1, ly * 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    drawMasterSanctuaryAccents(ctx) {
+      const t = this.state.time;
+      ctx.save();
+      // Twilight aurora prism beams + radiant halo framing the final Polariscope Master sanctuary
+      const auraGrad = ctx.createLinearGradient(140, 20, 1120, 340);
+      auraGrad.addColorStop(0, "rgba(148, 112, 232, 0.09)");
+      auraGrad.addColorStop(0.5, "rgba(92, 234, 224, 0.11)");
+      auraGrad.addColorStop(1, "rgba(242, 196, 118, 0.12)");
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.ellipse(650 + Math.sin(t * 0.5) * 20, 120, 480, 92, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Delicate celestial twinkle stars high in the night sky
+      for (let i = 0; i < 14; i++) {
+        const sx = 95 + (i * 89) % 1080;
+        const sy = 34 + (i * 47) % 145;
+        const alpha = 0.25 + (Math.sin(t * 2.4 + i) + 1) * 0.28;
+        ctx.fillStyle = `rgba(244, 236, 206, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, i % 3 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawNodeRelayLink(ctx, upstream, downstream) {
+      const t = this.state.time;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(upstream.x, upstream.y - 12);
+      ctx.quadraticCurveTo(
+        (upstream.x + downstream.x) * 0.5,
+        Math.min(upstream.y, downstream.y) - 34,
+        downstream.x,
+        downstream.y - 12
+      );
+      if (upstream.activated) {
+        ctx.strokeStyle = "rgba(107, 238, 198, 0.55)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = "#d8fff0";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      } else {
+        ctx.setLineDash([4, 5]);
+        ctx.lineDashOffset = -t * 18;
+        ctx.strokeStyle = "rgba(223, 176, 109, 0.52)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
       ctx.restore();
     }
