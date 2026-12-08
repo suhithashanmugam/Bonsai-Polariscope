@@ -1136,12 +1136,32 @@ body {
 
 /* Level Complete Modal */
 .level-complete-card {
-  width: min(490px, 100%);
+  width: min(510px, 100%);
+  border-color: rgba(128, 240, 176, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), 0 0 36px rgba(107, 196, 166, 0.16);
+}
+
+.complete-emblem-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.complete-emblem-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(223, 176, 109, 0.72);
+  animation: spinSlow 14s linear infinite;
 }
 
 .complete-emblem {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -1149,19 +1169,19 @@ body {
   font-size: 1.05rem;
   color: #14241c;
   background: linear-gradient(135deg, var(--accent-jade), var(--accent-amber));
-  box-shadow: 0 0 16px rgba(107, 196, 166, 0.35);
-  flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(107, 196, 166, 0.42);
 }
 
 .complete-summary {
-  font-size: 0.88rem;
-  line-height: 1.5;
-  color: var(--text-sage);
+  font-size: 0.89rem;
+  line-height: 1.52;
+  color: var(--text-washi);
+  opacity: 0.92;
 }
 
 .complete-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1169,10 +1189,19 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-radius: var(--radius-md);
-  background: rgba(19, 34, 27, 0.72);
+  background: rgba(19, 34, 27, 0.78);
   border: 1px solid var(--border-moss);
+}
+
+.complete-stat-score {
+  border-color: rgba(223, 176, 109, 0.52);
+  background: linear-gradient(165deg, rgba(44, 58, 41, 0.82), rgba(19, 34, 27, 0.85));
+}
+
+.complete-stat-score .hud-value {
+  color: var(--accent-amber);
 }
 
 .complete-actions {
@@ -1410,7 +1439,7 @@ body {
   }
 
   .complete-stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .complete-actions {
@@ -1424,6 +1453,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .crest-outer,
+  .complete-emblem-ring,
   .crest-inner,
   .crest-core,
   .menu-title,

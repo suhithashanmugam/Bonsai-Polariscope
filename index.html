@@ -220,18 +220,25 @@
               <span id="complete-kicker" class="modal-kicker">Level 1 Complete</span>
               <h2 id="level-complete-heading" class="modal-title">Zen Garden Cleared</h2>
             </div>
-            <span class="complete-emblem" aria-hidden="true">✦</span>
+            <div class="complete-emblem-wrap" aria-hidden="true">
+              <span class="complete-emblem-ring"></span>
+              <span class="complete-emblem">✦</span>
+            </div>
           </div>
 
           <p id="complete-summary" class="complete-summary">
-            You revealed the hidden stress lines, harmonized with the Cyan barrier, and crossed safely to the Zen
-            Sanctuary.
+            Congratulations, Explorer! You uncovered the hidden stress lines, unlocked the Cyan barrier, and crossed
+            safely to the Zen Sanctuary.
           </p>
 
           <div class="complete-stats">
-            <div class="complete-stat">
+            <div class="complete-stat complete-stat-score">
               <span class="hud-label">Score</span>
-              <strong id="complete-score" class="hud-value">0400</strong>
+              <strong id="complete-score" class="hud-value">0475</strong>
+            </div>
+            <div class="complete-stat">
+              <span class="hud-label">Progress</span>
+              <strong id="complete-progress" class="hud-value">100%</strong>
             </div>
             <div class="complete-stat">
               <span class="hud-label">Stress Lines</span>
@@ -246,7 +253,7 @@
           <div class="complete-actions">
             <button id="btn-next-level" class="btn-primary" type="button">
               <span class="btn-shimmer" aria-hidden="true"></span>
-              <span id="next-level-label">Next: Level 2</span>
+              <span id="next-level-label">Next Level →</span>
             </button>
             <button id="btn-replay-level" class="btn-secondary" type="button">Replay</button>
             <button id="btn-complete-menu" class="btn-secondary" type="button">Main Menu</button>

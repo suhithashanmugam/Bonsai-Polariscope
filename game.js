@@ -1171,6 +1171,7 @@
       this.completeHeadingEl = document.getElementById("level-complete-heading");
       this.completeSummaryEl = document.getElementById("complete-summary");
       this.completeScoreEl = document.getElementById("complete-score");
+      this.completeProgressEl = document.getElementById("complete-progress");
       this.completeLinesEl = document.getElementById("complete-lines");
       this.completeBridgesEl = document.getElementById("complete-bridges");
       this.nextLevelBtnEl = document.getElementById("btn-next-level");
@@ -1198,6 +1199,7 @@
         barrierPhaseShift: false,
         alignmentState: "idle",
         levelCompleted: false,
+        completionShown: false,
         tutorialStep: 0,
         tutorialCompleted: false,
         hasMoved: false,
@@ -1658,6 +1660,7 @@
     }
 
     toggleControlMode() {
+      if (this.state.screen !== "playing" || this.state.levelCompleted) return;
       this.state.controlMode = this.state.controlMode === "filter" ? "walk" : "filter";
       this.keysDown.clear();
       this.updateModeUI();
@@ -1721,6 +1724,7 @@
       this.state.level = targetLevel.id;
       this.state.levelName = targetLevel.name;
       this.state.levelCompleted = false;
+      this.state.completionShown = false;
       this.state.tutorialStep = 0;
       this.state.tutorialCompleted = targetLevel.id !== 1;
       this.state.hasMoved = false;
@@ -1768,15 +1772,38 @@
       this.resize();
     }
 
+    hasReachedLevelGoal(levelCfg) {
+      if (!levelCfg || !levelCfg.goal || this.state.levelCompleted || this.state.completionShown) {
+        return false;
+      }
+      const allActivated =
+        this.bridgeStates.length > 0 && this.bridgeStates.every((b) => b.activated);
+      if (!allActivated) return false;
+
+      const distToGoal = Math.hypot(
+        this.player.x - levelCfg.goal.x,
+        this.player.y - levelCfg.goal.y
+      );
+      return distToGoal <= levelCfg.goal.radius + 8;
+    }
+
     completeCurrentLevel(levelCfg) {
-      if (this.state.levelCompleted) return;
+      if (this.state.levelCompleted || this.state.completionShown) return;
+      if (this.completeOverlayEl && !this.completeOverlayEl.hidden) return;
+
       this.state.levelCompleted = true;
+      this.state.completionShown = true;
       this.state.score += 250;
       this.player.vx = 0;
       this.player.vy = 0;
+      this.player.walkBlend = 0;
       this.player.targetPoint = null;
       this.keysDown.clear();
       this.polariscope.isDraggingRotation = false;
+      this.polariscope.dragBridge = null;
+      this.polariscope.dragStartLogical = null;
+      this.polariscope.holdDuration = 0;
+      this.polariscope.targetAngle = this.polariscope.angle;
 
       this.showStatusBanner(
         `Level ${levelCfg.id}: ${levelCfg.name} Complete! (+250 Sanctuary Bonus)`,
@@ -1793,12 +1820,20 @@
         this.completeHeadingEl.textContent = `${levelCfg.name} Cleared`;
       }
       if (this.completeSummaryEl) {
-        this.completeSummaryEl.textContent = nextLevel
-          ? `You illuminated all stress lines, passed the color-coded barrier, and reached the ${(levelCfg.goal && levelCfg.goal.label) || "Sanctuary"}. Ready for Level ${nextLevel.id}?`
-          : "You mastered every crystal bridge across all five bonsai terraces and reached the Moonlit Sanctuary!";
+        if (levelCfg.id === 1 && nextLevel) {
+          this.completeSummaryEl.textContent =
+            `Congratulations, Explorer! You completed the Zen Garden by uncovering all hidden stress lines, unlocking the Cyan barrier, and reaching the Zen Sanctuary. Continue to Level ${nextLevel.id}: ${nextLevel.name}.`;
+        } else {
+          this.completeSummaryEl.textContent = nextLevel
+            ? `You illuminated all stress lines, passed the color-coded barrier, and reached the ${(levelCfg.goal && levelCfg.goal.label) || "Sanctuary"}. Ready for Level ${nextLevel.id}?`
+            : "You mastered every crystal bridge across all five bonsai terraces and reached the Moonlit Sanctuary!";
+        }
       }
       if (this.completeScoreEl) {
         this.completeScoreEl.textContent = String(this.state.score).padStart(4, "0");
+      }
+      if (this.completeProgressEl) {
+        this.completeProgressEl.textContent = `${Math.round(this.state.progress)}%`;
       }
       if (this.completeLinesEl) {
         this.completeLinesEl.textContent = `${this.state.highlightedLines} / ${this.state.totalLines}`;
@@ -1808,7 +1843,7 @@
       }
       if (this.nextLevelBtnEl && this.nextLevelLabelEl) {
         this.nextLevelLabelEl.textContent = nextLevel
-          ? `Next: Level ${nextLevel.id} · ${nextLevel.name}`
+          ? `Next Level: ${nextLevel.name} →`
           : "Play Again (Level 1)";
       }
       if (this.completeOverlayEl) {
@@ -1819,6 +1854,7 @@
     openMenu() {
       this.state.screen = "menu";
       this.state.levelCompleted = false;
+      this.state.completionShown = false;
       this.polariscope.isDraggingRotation = false;
       this.keysDown.clear();
       this.closeHowToPlay();
@@ -1886,8 +1922,14 @@
           this.closeHowToPlay();
           return;
         }
-        if (this.state.screen === "playing" && !this.state.levelCompleted) {
+        if (this.state.screen === "playing") {
           const key = e.key.toLowerCase();
+          if (this.state.levelCompleted) {
+            if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+              e.preventDefault();
+            }
+            return;
+          }
           if (key === "tab") {
             e.preventDefault();
             if (!e.repeat) this.toggleControlMode();
@@ -1932,7 +1974,7 @@
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
-        if (this.state.screen !== "playing") return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
 
         if (this.polariscope.isDraggingRotation) {
@@ -1984,6 +2026,12 @@
       });
 
       const endRotationDrag = (e) => {
+        if (this.state.levelCompleted) {
+          this.polariscope.isDraggingRotation = false;
+          this.polariscope.dragBridge = null;
+          this.polariscope.dragStartLogical = null;
+          return;
+        }
         if (this.polariscope.isDraggingRotation && !this.polariscope.dragMoved) {
           if (this.polariscope.dragBridge && !this.polariscope.dragBridge.activated) {
             this.tryActivateBridge(this.polariscope.dragBridge);
@@ -2008,7 +2056,7 @@
       this.canvas.addEventListener(
         "wheel",
         (e) => {
-          if (this.state.screen !== "playing") return;
+          if (this.state.screen !== "playing" || this.state.levelCompleted) return;
           e.preventDefault();
           this.polariscope.targetAngle += Math.sign(e.deltaY) * 0.14;
           this.polariscope.rotationFeedback = 1;
@@ -2054,7 +2102,7 @@
     }
 
     getFilterRotationInput() {
-      if (this.state.screen !== "playing") return 0;
+      if (this.state.screen !== "playing" || this.state.levelCompleted) return 0;
 
       // Q / E always rotate filters; A / D & Left / Right rotate in "filter" mode (default)
       let ccw = this.keysDown.has("q");
@@ -2069,7 +2117,7 @@
     }
 
     getPlayerInputAxes() {
-      if (this.state.screen !== "playing") {
+      if (this.state.screen !== "playing" || this.state.levelCompleted) {
         return { x: 0, y: 0 };
       }
       // Prevent rotation keys (A/D & Left/Right) from moving player while in Filter mode
@@ -2089,7 +2137,9 @@
       const prevPlayerY = this.player.y;
       const isActivePlay = this.state.screen === "playing" && !this.state.levelCompleted;
       const inputAxes = isActivePlay ? this.getPlayerInputAxes() : { x: 0, y: 0 };
-      this.player.update(dt, inputAxes);
+      if (!this.state.levelCompleted) {
+        this.player.update(dt, inputAxes);
+      }
 
       if (isActivePlay) {
         if (!this.state.hasMoved && Math.hypot(this.player.x - 222, this.player.y - 479) > 10) {
@@ -2164,7 +2214,7 @@
             );
           }
         }
-      } else {
+      } else if (this.state.screen !== "playing") {
         // Gentle preview cycle on main menu backdrop
         this.barrierCycle.elapsed += dt * 0.6;
         if (this.barrierCycle.elapsed >= phaseDuration) {
@@ -2210,7 +2260,7 @@
 
       // Smooth & precise polariscope filter rotation
       const rotateDir = this.getFilterRotationInput();
-      if (this.state.screen === "playing") {
+      if (isActivePlay) {
         if (rotateDir !== 0) {
           this.polariscope.holdDuration = Math.min(0.28, this.polariscope.holdDuration + dt);
           const ramp = this.polariscope.holdDuration / 0.28;
@@ -2220,16 +2270,18 @@
         } else {
           this.polariscope.holdDuration = 0;
         }
-      } else {
+      } else if (this.state.screen !== "playing") {
         // Gentle showcase rotation on main menu background
         this.polariscope.targetAngle += dt * 0.35;
       }
 
       const angleDiff = this.polariscope.targetAngle - this.polariscope.angle;
-      this.polariscope.angle += angleDiff * (1 - Math.exp(-dt * 18));
+      if (!this.state.levelCompleted) {
+        this.polariscope.angle += angleDiff * (1 - Math.exp(-dt * 18));
+      }
 
       const isActivelyRotating =
-        this.state.screen === "playing" &&
+        isActivePlay &&
         (rotateDir !== 0 || this.polariscope.isDraggingRotation || Math.abs(angleDiff) > 0.008);
 
       if (isActivelyRotating) {
@@ -2246,16 +2298,8 @@
         this.updateStressLines(dt);
 
         // Detect crossing activated bridges to reach the level Sanctuary goal
-        const allActivated =
-          this.bridgeStates.length > 0 && this.bridgeStates.every((b) => b.activated);
-        if (allActivated && levelCfg.goal) {
-          const distToGoal = Math.hypot(
-            this.player.x - levelCfg.goal.x,
-            this.player.y - levelCfg.goal.y
-          );
-          if (distToGoal <= levelCfg.goal.radius + 8) {
-            this.completeCurrentLevel(levelCfg);
-          }
+        if (this.hasReachedLevelGoal(levelCfg)) {
+          this.completeCurrentLevel(levelCfg);
         }
       }
 
