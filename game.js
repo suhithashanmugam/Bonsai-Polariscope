@@ -62,6 +62,65 @@
     stressColors: ["#6be4d2", "#a5e67a", "#f2c66d", "#e87ea1"],
   });
 
+  // All 5 adventure levels for the Level Selection grid & gameplay launch
+  const LEVELS = Object.freeze([
+    {
+      id: 1,
+      name: "Dawn Moss Terrace",
+      spans: "3 Crystal Spans",
+      swatch: "#7fa872",
+      skyTop: "#13221b",
+      skyMid: "#1e372b",
+      skyHorizon: "#2f5241",
+      sunGlow: "rgba(232, 201, 145, 0.22)",
+      initialAngle: 0.42,
+    },
+    {
+      id: 2,
+      name: "Sakura Breeze Arch",
+      spans: "3 Crystal Spans",
+      swatch: "#e9a39b",
+      skyTop: "#1a1f28",
+      skyMid: "#29333c",
+      skyHorizon: "#464952",
+      sunGlow: "rgba(238, 179, 173, 0.25)",
+      initialAngle: 1.05,
+    },
+    {
+      id: 3,
+      name: "Maple Cascade Basin",
+      spans: "4 Crystal Spans",
+      swatch: "#e38c52",
+      skyTop: "#1e1a18",
+      skyMid: "#362b24",
+      skyHorizon: "#594333",
+      sunGlow: "rgba(232, 165, 98, 0.26)",
+      initialAngle: 1.82,
+    },
+    {
+      id: 4,
+      name: "Jade Lantern Cliff",
+      spans: "4 Crystal Spans",
+      swatch: "#6bc4a6",
+      skyTop: "#0e2220",
+      skyMid: "#183934",
+      skyHorizon: "#28584e",
+      sunGlow: "rgba(126, 224, 197, 0.24)",
+      initialAngle: 2.48,
+    },
+    {
+      id: 5,
+      name: "Moonlit Sanctuary",
+      spans: "5 Crystal Spans",
+      swatch: "#dfb06d",
+      skyTop: "#0c141d",
+      skyMid: "#142433",
+      skyHorizon: "#223b4a",
+      sunGlow: "rgba(220, 228, 248, 0.22)",
+      initialAngle: 3.14,
+    },
+  ]);
+
   // Stepped miniature garden terraces (left -> right progression)
   const TERRACES = [
     { id: "t1", x: 70, y: 470, width: 250, height: 185, mossArch: 10 },
@@ -248,16 +307,23 @@
     }
   }
 
-  /** Main Bonsai Polariscope foundation renderer. */
+  /** Main Bonsai Polariscope foundation renderer & menu controller. */
   class BonsaiPolariscopeGame {
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.hud = new HUDController();
-      this.particles = new AmbientParticles(28);
+      this.particles = new AmbientParticles(30);
+
+      // DOM containers for Main Menu & How to Play modal
+      this.shellEl = document.getElementById("game-shell");
+      this.menuEl = document.getElementById("main-menu");
+      this.levelGridEl = document.getElementById("level-grid");
+      this.modalEl = document.getElementById("how-to-play-modal");
 
       // Initial foundation state (no full gameplay mechanics yet)
       this.state = {
+        screen: "menu",
         level: 1,
         score: 0,
         progress: 0,
@@ -277,7 +343,7 @@
         targetX: 655,
         targetY: 398,
         radius: 74,
-        angle: 0.42,
+        angle: LEVELS[0].initialAngle,
         pointerActive: false,
       };
 
@@ -291,17 +357,103 @@
       };
 
       this.lastTimestamp = 0;
+      this.buildLevelCards();
       this.bindEvents();
       this.resize();
       this.hud.render(this.state);
       requestAnimationFrame((ts) => this.loop(ts));
     }
 
+    getActiveLevelConfig() {
+      return LEVELS.find((lvl) => lvl.id === this.state.level) || LEVELS[0];
+    }
+
+    buildLevelCards() {
+      if (!this.levelGridEl) return;
+      this.levelGridEl.replaceChildren();
+
+      for (const level of LEVELS) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "level-card";
+        card.setAttribute("role", "listitem");
+        card.setAttribute("aria-label", `Start Level ${level.id}: ${level.name}`);
+        card.innerHTML = `
+          <div class="level-card-top">
+            <span class="level-num">LVL ${String(level.id).padStart(2, "0")}</span>
+            <span class="level-swatch" style="background:${level.swatch}" aria-hidden="true"></span>
+          </div>
+          <span class="level-name">${level.name}</span>
+          <span class="level-meta">${level.spans}</span>
+        `;
+        card.addEventListener("click", () => this.startLevel(level.id));
+        this.levelGridEl.appendChild(card);
+      }
+    }
+
+    startLevel(levelNumber) {
+      const targetLevel = LEVELS.find((lvl) => lvl.id === levelNumber) || LEVELS[0];
+      this.state.screen = "playing";
+      this.state.level = targetLevel.id;
+      this.state.score = 0;
+      this.state.progress = 0;
+      this.polariscope.angle = targetLevel.initialAngle;
+      this.polariscope.pointerActive = false;
+
+      this.closeHowToPlay();
+      if (this.menuEl) this.menuEl.hidden = true;
+      if (this.shellEl) this.shellEl.classList.remove("is-menu-open");
+
+      this.hud.render(this.state);
+      this.resize();
+    }
+
+    openMenu() {
+      this.state.screen = "menu";
+      this.closeHowToPlay();
+      if (this.menuEl) this.menuEl.hidden = false;
+      if (this.shellEl) this.shellEl.classList.add("is-menu-open");
+      this.resize();
+    }
+
+    openHowToPlay() {
+      if (this.modalEl) this.modalEl.hidden = false;
+    }
+
+    closeHowToPlay() {
+      if (this.modalEl) this.modalEl.hidden = true;
+    }
+
     bindEvents() {
       window.addEventListener("resize", () => this.resize());
 
+      const startBtn = document.getElementById("btn-start-game");
+      const howToBtn = document.getElementById("btn-how-to-play");
+      const backMenuBtn = document.getElementById("btn-back-menu");
+      const closeModalBtn = document.getElementById("btn-close-modal");
+      const confirmModalBtn = document.getElementById("btn-modal-confirm");
+
+      if (startBtn) startBtn.addEventListener("click", () => this.startLevel(1));
+      if (howToBtn) howToBtn.addEventListener("click", () => this.openHowToPlay());
+      if (backMenuBtn) backMenuBtn.addEventListener("click", () => this.openMenu());
+      if (closeModalBtn) closeModalBtn.addEventListener("click", () => this.closeHowToPlay());
+      if (confirmModalBtn) confirmModalBtn.addEventListener("click", () => this.closeHowToPlay());
+
+      if (this.modalEl) {
+        this.modalEl.addEventListener("click", (e) => {
+          if (e.target === this.modalEl) this.closeHowToPlay();
+        });
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.modalEl && !this.modalEl.hidden) {
+          this.closeHowToPlay();
+        }
+      });
+
       // Passive pointer preview so the polariscope visual responds gently to hover/touch
       const updatePointer = (clientX, clientY) => {
+        if (this.state.screen !== "playing") return;
         const rect = this.canvas.getBoundingClientRect();
         const lx = ((clientX - rect.left) - this.viewport.offsetX) / this.viewport.scale;
         const ly = ((clientY - rect.top) - this.viewport.offsetY) / this.viewport.scale;
@@ -381,6 +533,7 @@
       ctx.scale(scale, scale);
 
       this.drawWaterRipples(ctx);
+      this.drawMistLayer(ctx);
       this.drawDistantGardenLantern(ctx, 1082, 286);
 
       // Bridges behind/between terraces
@@ -419,20 +572,21 @@
 
     drawBackdrop(ctx, width, height) {
       const horizonY = height * 0.62;
+      const levelTheme = this.getActiveLevelConfig();
 
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0, PALETTE.skyTop);
-      skyGrad.addColorStop(0.58, PALETTE.skyMid);
-      skyGrad.addColorStop(1, PALETTE.skyHorizon);
+      skyGrad.addColorStop(0, levelTheme.skyTop);
+      skyGrad.addColorStop(0.58, levelTheme.skyMid);
+      skyGrad.addColorStop(1, levelTheme.skyHorizon);
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, width, horizonY + 4);
 
-      // Soft morning sun halo
+      // Soft morning sun / moon halo
       const sunX = width * 0.74;
       const sunY = height * 0.24;
       const sunRadius = Math.max(width, height) * 0.24;
       const sunGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, sunRadius);
-      sunGrad.addColorStop(0, PALETTE.sunGlow);
+      sunGrad.addColorStop(0, levelTheme.sunGlow);
       sunGrad.addColorStop(1, "rgba(232, 201, 145, 0)");
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, width, horizonY);
@@ -479,6 +633,23 @@
         ctx.moveTo(x, y);
         ctx.lineTo(x + w, y);
         ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawMistLayer(ctx) {
+      ctx.save();
+      const t = this.state.time;
+      for (let i = 0; i < 3; i++) {
+        const cx = ((t * (12 + i * 4) + i * 420) % (LOGICAL_WIDTH + 360)) - 180;
+        const cy = 440 + i * 52;
+        const mistGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 220);
+        mistGrad.addColorStop(0, "rgba(182, 222, 206, 0.1)");
+        mistGrad.addColorStop(1, "rgba(182, 222, 206, 0)");
+        ctx.fillStyle = mistGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 220, 48, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }

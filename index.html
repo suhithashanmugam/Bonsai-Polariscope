@@ -9,7 +9,7 @@
 </head>
 
 <body>
-  <div id="game-shell" class="game-shell">
+  <div id="game-shell" class="game-shell is-menu-open">
     <!-- Top Bar: Game Title & HUD -->
     <header class="hud-bar" aria-label="Game status and HUD">
       <div class="brand-group">
@@ -26,30 +26,132 @@
         </div>
       </div>
 
-      <div class="hud-metrics" role="status" aria-live="polite">
-        <div class="hud-card">
-          <span class="hud-label">Level</span>
-          <strong id="hud-level" class="hud-value">01</strong>
-        </div>
-        <div class="hud-card">
-          <span class="hud-label">Score</span>
-          <strong id="hud-score" class="hud-value">0000</strong>
-        </div>
-        <div class="hud-card hud-card-progress">
-          <div class="hud-progress-head">
-            <span class="hud-label">Progress</span>
-            <strong id="hud-progress-text" class="hud-value">0%</strong>
+      <div class="hud-actions">
+        <div class="hud-metrics" role="status" aria-live="polite">
+          <div class="hud-card">
+            <span class="hud-label">Level</span>
+            <strong id="hud-level" class="hud-value">01</strong>
           </div>
-          <div class="progress-track" aria-hidden="true">
-            <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+          <div class="hud-card">
+            <span class="hud-label">Score</span>
+            <strong id="hud-score" class="hud-value">0000</strong>
+          </div>
+          <div class="hud-card hud-card-progress">
+            <div class="hud-progress-head">
+              <span class="hud-label">Progress</span>
+              <strong id="hud-progress-text" class="hud-value">0%</strong>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
           </div>
         </div>
+
+        <button id="btn-back-menu" class="hud-menu-btn" type="button" aria-label="Return to main menu">
+          Menu
+        </button>
       </div>
     </header>
 
-    <!-- Single-Screen Canvas Stage -->
+    <!-- Single-Screen Canvas Stage + Main Menu Overlay -->
     <main class="canvas-stage">
       <canvas id="game-canvas" aria-label="Bonsai Polariscope miniature garden canvas"></canvas>
+
+      <!-- Main Menu Screen (over live miniature bonsai garden background) -->
+      <section id="main-menu" class="main-menu" aria-label="Main Menu">
+        <div class="menu-atmosphere" aria-hidden="true">
+          <span class="prism-orb orb-left"></span>
+          <span class="prism-orb orb-right"></span>
+        </div>
+
+        <div class="menu-panel">
+          <div class="menu-hero">
+            <div class="polariscope-crest" aria-hidden="true">
+              <span class="crest-ring crest-outer"></span>
+              <span class="crest-ring crest-inner"></span>
+              <span class="crest-core"></span>
+            </div>
+
+            <div class="menu-badge-row">
+              <span class="menu-tag">G0648</span>
+              <span class="menu-tag menu-tag-adventure">Adventure</span>
+              <span class="menu-tag menu-tag-hard">Difficulty: Hard</span>
+            </div>
+
+            <h2 class="menu-title">BONSAI POLARISCOPE</h2>
+            <p class="menu-subtitle">
+              Peer through polarized crystal across stepped Japanese garden terraces and uncover hidden stress lines
+              before stepping onto fragile spans.
+            </p>
+          </div>
+
+          <div class="menu-cta-row">
+            <button id="btn-start-game" class="btn-primary" type="button">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span class="btn-icon" aria-hidden="true">▶</span>
+              <span>Start Game</span>
+            </button>
+            <button id="btn-how-to-play" class="btn-secondary" type="button">
+              <span class="btn-icon" aria-hidden="true">?</span>
+              <span>How to Play</span>
+            </button>
+          </div>
+
+          <div class="level-select-section" aria-label="Level Selection">
+            <div class="level-select-header">
+              <span class="section-ornament" aria-hidden="true"></span>
+              <h3 class="level-select-title">Select Garden Terrace (Levels 1–5)</h3>
+              <span class="section-ornament" aria-hidden="true"></span>
+            </div>
+            <div id="level-grid" class="level-grid" role="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Play Modal -->
+      <div id="how-to-play-modal" class="modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="how-to-play-heading" hidden>
+        <div class="modal-card">
+          <div class="modal-header">
+            <div>
+              <span class="modal-kicker">Field Guide</span>
+              <h2 id="how-to-play-heading" class="modal-title">How to Play</h2>
+            </div>
+            <button id="btn-close-modal" class="modal-close-btn" type="button" aria-label="Close How to Play">✕</button>
+          </div>
+
+          <div class="modal-body">
+            <div class="guide-step">
+              <span class="guide-num">01</span>
+              <div>
+                <h4>Inspect Crystal Bridges</h4>
+                <p>Transparent glass spans link each miniature bonsai terrace. Under normal light, internal fractures
+                  stay nearly invisible.</p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">02</span>
+              <div>
+                <h4>Rotate the Polariscope</h4>
+                <p>Use <strong>Q / E</strong> or <strong>Drag / Mouse Wheel</strong> to turn the polarizing lens and
+                  illuminate hidden photoelastic stress lines.</p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">03</span>
+              <div>
+                <h4>Cross Safely</h4>
+                <p>Move with <strong>A / D</strong> or <strong>← / →</strong> and step across with <strong>Space /
+                    Tap</strong> only once a span's stress pattern is aligned.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="btn-modal-confirm" class="btn-primary modal-action-btn" type="button">Return to Menu</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- Instruction Area for Future Controls -->
