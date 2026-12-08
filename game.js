@@ -181,43 +181,46 @@
       hazards: [
         {
           kind: "knot",
-          pattern: "sweep",
-          baseX: 505,
+          pattern: "horizontal",
+          terraceIndex: 1,
+          baseX: 510,
           baseY: 424,
-          rangeX: 72,
-          rangeY: 7,
-          speed: 1.05,
+          rangeX: 58,
+          rangeY: 0,
+          speed: 0.95,
           phase: 0.2,
           radius: 10.5,
           safeSpot: { x: 408, y: 424 },
-          label: "Sweeping Briar Knot",
+          label: "Horizontal Briar Knot",
+        },
+        {
+          kind: "knot",
+          pattern: "vertical",
+          terraceIndex: 2,
+          baseX: 796,
+          baseY: 369,
+          rangeX: 0,
+          rangeY: 13,
+          speed: 1.35,
+          phase: 1.1,
+          radius: 10.5,
+          safeSpot: { x: 712, y: 370 },
+          label: "Vertical Vine Knot",
         },
         {
           kind: "knot",
           pattern: "orbit",
-          baseX: 792,
-          baseY: 368,
-          rangeX: 66,
-          rangeY: 10,
-          speed: 1.25,
-          phase: 1.8,
-          radius: 11,
-          safeSpot: { x: 712, y: 370 },
-          label: "Figure-8 Overgrowth Knot",
-        },
-        {
-          kind: "knot",
-          pattern: "pulse",
+          terraceIndex: 3,
           baseX: 1106,
           baseY: 319,
-          rangeX: 38,
-          rangeY: 8,
-          speed: 1.4,
-          phase: 3.1,
+          rangeX: 34,
+          rangeY: 9,
+          speed: 1.3,
+          phase: 2.6,
           radius: 10,
-          pulseRange: 4.5,
+          pulseRange: 3.5,
           safeSpot: { x: 1018, y: 326 },
-          label: "Pulsing Thorn Knot",
+          label: "Orbiting Thorn Knot",
         },
       ],
     },
@@ -1430,43 +1433,68 @@
     }
 
     createHazardStates(levelConfig) {
-      return (levelConfig.hazards || []).map((cfg, index) => ({
-        ...cfg,
-        pattern: cfg.pattern || "sweep",
-        baseRadius: cfg.radius || 10.5,
-        activeRadius: cfg.radius || 10.5,
-        pulseRange: cfg.pulseRange || 0,
-        index,
-        x: cfg.baseX,
-        y: cfg.baseY,
-        spin: index * 1.4,
-        hitFlash: 0,
-        nearWarning: 0,
-      }));
+      return (levelConfig.hazards || []).map((cfg, index) => {
+        const state = {
+          ...cfg,
+          pattern: cfg.pattern || "horizontal",
+          terraceIndex: cfg.terraceIndex ?? -1,
+          baseRadius: cfg.radius || 10.5,
+          activeRadius: cfg.radius || 10.5,
+          pulseRange: cfg.pulseRange || 0,
+          index,
+          x: cfg.baseX,
+          y: cfg.baseY,
+          prevX: cfg.baseX,
+          prevY: cfg.baseY,
+          vx: 0,
+          vy: 0,
+          trail: [],
+          spin: index * 1.4,
+          hitFlash: 0,
+          nearWarning: 0,
+        };
+        const initialPos = this.sampleHazardPosition(state, 0);
+        state.x = initialPos.x;
+        state.y = initialPos.y;
+        state.prevX = initialPos.x;
+        state.prevY = initialPos.y;
+        return state;
+      });
     }
 
-    /** Shared trajectory sampler used by both hazard motion and patrol-track rendering. */
+    /** Shared clamped trajectory sampler used by both hazard motion and patrol-track rendering. */
     sampleHazardPosition(hazard, timeSec) {
       const phaseAngle = hazard.phase + timeSec * hazard.speed;
-      if (hazard.pattern === "orbit") {
-        // Figure-8 lemniscate weave
-        return {
-          x: hazard.baseX + Math.sin(phaseAngle) * hazard.rangeX,
-          y: hazard.baseY + Math.sin(phaseAngle * 2) * hazard.rangeY,
-        };
+      let x = hazard.baseX;
+      let y = hazard.baseY;
+
+      if (hazard.pattern === "horizontal") {
+        // Predictable smooth horizontal shuttle
+        x += Math.sin(phaseAngle) * hazard.rangeX;
+      } else if (hazard.pattern === "vertical") {
+        // Predictable vertical rise-and-fall shuttle across terrace depth
+        y += Math.sin(phaseAngle) * hazard.rangeY;
+      } else if (hazard.pattern === "orbit") {
+        // Smooth figure-8 / orbital weave
+        x += Math.sin(phaseAngle) * hazard.rangeX;
+        y += Math.sin(phaseAngle * 2) * hazard.rangeY;
+      } else if (hazard.pattern === "pulse") {
+        x += Math.sin(phaseAngle * 0.85) * hazard.rangeX;
+        y += Math.cos(phaseAngle * 1.6) * hazard.rangeY;
+      } else {
+        x += Math.sin(phaseAngle) * hazard.rangeX;
+        y += Math.cos(phaseAngle * 1.35) * hazard.rangeY;
       }
-      if (hazard.pattern === "pulse") {
-        // Rhythmic glide paired with thorned overgrowth expansion
-        return {
-          x: hazard.baseX + Math.sin(phaseAngle * 0.85) * hazard.rangeX,
-          y: hazard.baseY + Math.cos(phaseAngle * 1.6) * hazard.rangeY,
-        };
+
+      // Guarantee hazards remain strictly inside their terrace playable area
+      const terrace = hazard.terraceIndex >= 0 ? TERRACES[hazard.terraceIndex] : null;
+      if (terrace) {
+        const marginX = (hazard.baseRadius || 10.5) + 8;
+        x = Math.max(terrace.x + marginX, Math.min(terrace.x + terrace.width - marginX, x));
+        y = Math.max(terrace.y - 11, Math.min(terrace.y + 18, y));
       }
-      // Curved bough sweep
-      return {
-        x: hazard.baseX + Math.sin(phaseAngle) * hazard.rangeX,
-        y: hazard.baseY + Math.cos(phaseAngle * 1.35) * hazard.rangeY,
-      };
+
+      return { x, y };
     }
 
     /** Shared modular 180-degree polarization alignment helper for bridges & nodes. */
@@ -2729,12 +2757,23 @@
       if (!this.hazardStates.length) return;
 
       for (const h of this.hazardStates) {
+        h.prevX = h.x;
+        h.prevY = h.y;
         const pos = this.sampleHazardPosition(h, this.state.time);
         h.x = pos.x;
         h.y = pos.y;
-        h.spin += dt * (h.pattern === "pulse" ? 2.8 : 2.1 + h.speed * 0.8);
+        h.vx = dt > 0 ? (h.x - h.prevX) / dt : 0;
+        h.vy = dt > 0 ? (h.y - h.prevY) / dt : 0;
 
-        if (h.pattern === "pulse" && h.pulseRange > 0) {
+        // Subtle motion trail recording recent world positions
+        if (!h.trail.length || Math.hypot(h.x - h.trail[0].x, h.y - h.trail[0].y) >= 4.5) {
+          h.trail.unshift({ x: h.x, y: h.y });
+          if (h.trail.length > 5) h.trail.pop();
+        }
+
+        h.spin += dt * (h.pattern === "orbit" ? 2.6 : 2.1 + h.speed * 0.8);
+
+        if (h.pulseRange > 0) {
           const swell = Math.max(0, Math.sin(this.state.time * 2.5 + h.phase));
           h.activeRadius = h.baseRadius + swell * h.pulseRange;
         } else {
@@ -2745,16 +2784,29 @@
           h.hitFlash = Math.max(0, h.hitFlash - dt * 2.5);
         }
 
-        const dx = this.player.x - h.x;
-        const dy = this.player.y - h.y;
+        // Swept closest-point check along hazard motion segment (prev -> current) for accurate collision
+        const segX = h.x - h.prevX;
+        const segY = h.y - h.prevY;
+        const segLenSq = segX * segX + segY * segY;
+        let tHit = 1;
+        if (segLenSq > 0.0001) {
+          tHit = Math.max(
+            0,
+            Math.min(1, ((this.player.x - h.prevX) * segX + (this.player.y - h.prevY) * segY) / segLenSq)
+          );
+        }
+        const hitX = h.prevX + segX * tHit;
+        const hitY = h.prevY + segY * tHit;
+        const dx = this.player.x - hitX;
+        const dy = this.player.y - hitY;
         const dist = Math.hypot(dx, dy);
-        const targetWarn = dist <= h.activeRadius + 36 ? 1 : 0;
+        const targetWarn = dist <= h.activeRadius + 38 ? 1 : 0;
         h.nearWarning += (targetWarn - h.nearWarning) * (1 - Math.exp(-dt * 10));
 
         if (this.hazardCooldown <= 0 && dist <= h.activeRadius + 8.5) {
           this.hazardCooldown = 1.3;
           h.hitFlash = 1;
-          this.hazardFeedback = { timer: 0.65, maxTimer: 0.65, x: h.x, y: h.y };
+          this.hazardFeedback = { timer: 0.65, maxTimer: 0.65, x: hitX, y: hitY };
 
           // Safe collider-resolved push away from the knot (biased toward terrace safe footing)
           let nx = dist > 0.01 ? dx / dist : -1;
@@ -4634,19 +4686,44 @@
       const steps = 28;
       ctx.save();
       ctx.setLineDash([3, 5]);
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = 1.35;
       ctx.strokeStyle =
         hazard.nearWarning > 0.25
-          ? `rgba(255, 118, 92, ${0.32 + hazard.nearWarning * 0.25})`
-          : "rgba(255, 112, 92, 0.24)";
-      ctx.beginPath();
+          ? `rgba(255, 118, 92, ${0.34 + hazard.nearWarning * 0.28})`
+          : "rgba(255, 112, 92, 0.26)";
+
+      const pts = [];
       for (let i = 0; i <= steps; i++) {
         const sampleT = (i / steps) * ((Math.PI * 2) / Math.max(0.4, hazard.speed));
-        const pt = this.sampleHazardPosition(hazard, sampleT);
-        if (i === 0) ctx.moveTo(pt.x, pt.y + 1);
-        else ctx.lineTo(pt.x, pt.y + 1);
+        pts.push(this.sampleHazardPosition(hazard, sampleT));
+      }
+
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y + 1);
+        else ctx.lineTo(pts[i].x, pts[i].y + 1);
       }
       ctx.stroke();
+
+      // Subtle turn-around anchor markers on linear horizontal / vertical patrol lanes
+      if (hazard.pattern === "horizontal" || hazard.pattern === "vertical") {
+        let minPt = pts[0];
+        let maxPt = pts[0];
+        for (const pt of pts) {
+          const val = hazard.pattern === "horizontal" ? pt.x : pt.y;
+          const minVal = hazard.pattern === "horizontal" ? minPt.x : minPt.y;
+          const maxVal = hazard.pattern === "horizontal" ? maxPt.x : maxPt.y;
+          if (val < minVal) minPt = pt;
+          if (val > maxVal) maxPt = pt;
+        }
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(255, 128, 98, 0.48)";
+        for (const endPt of [minPt, maxPt]) {
+          ctx.beginPath();
+          ctx.arc(endPt.x, endPt.y + 1, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
     }
 
@@ -4655,6 +4732,21 @@
       const pulse = 0.65 + Math.sin(t * 5.2 + hazard.index) * 0.35;
       const r = hazard.activeRadius || hazard.radius;
       const warnBoost = hazard.nearWarning || 0;
+
+      // Subtle fading motion embers behind moving hazard
+      if (hazard.trail && hazard.trail.length > 1) {
+        ctx.save();
+        for (let i = 1; i < hazard.trail.length; i++) {
+          const tr = hazard.trail[i];
+          const fade = (1 - i / hazard.trail.length) * 0.32;
+          const trRadius = Math.max(2, r * 0.46 * (1 - i / (hazard.trail.length + 1)));
+          ctx.fillStyle = `rgba(255, 126, 86, ${fade})`;
+          ctx.beginPath();
+          ctx.arc(tr.x, tr.y - 7, trRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
 
       ctx.save();
       ctx.translate(hazard.x, hazard.y);
