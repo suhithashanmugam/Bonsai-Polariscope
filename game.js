@@ -597,6 +597,7 @@
           y: tree.y - 1,
           rx: tree.potColor ? 31 * tree.scale : 16 * tree.scale,
           ry: 6.5 * tree.scale,
+          label: "Bonsai Tree",
         });
       }
 
@@ -607,6 +608,7 @@
             y: stone.y - 2,
             rx: stone.rx * 0.82,
             ry: Math.max(4.5, stone.ry * 0.42),
+            label: "Garden Rock",
           });
         }
       }
@@ -618,12 +620,13 @@
             y: plant.y - 1,
             rx: 12,
             ry: 5,
+            label: "Bamboo Clump",
           });
         }
       }
 
       // Terrace 4 stone lantern base
-      this.obstacles.push({ x: 1082, y: 313, rx: 10, ry: 5 });
+      this.obstacles.push({ x: 1082, y: 313, rx: 10, ry: 5, label: "Stone Lantern" });
     }
 
     setBridgeStates(bridgeStates) {
@@ -681,13 +684,27 @@
       return { x: bestX, y: bestY, distance: bestDist };
     }
 
+    isPointInsideObstacle(x, y, playerRx = 9, playerRy = 4.2) {
+      for (const obs of this.obstacles) {
+        const nx = (x - obs.x) / (obs.rx + playerRx);
+        const ny = (y - obs.y) / (obs.ry + playerRy);
+        if (Math.hypot(nx, ny) < 0.995) {
+          return obs;
+        }
+      }
+      return null;
+    }
+
     resolveMovement(prevX, prevY, nextX, nextY) {
       // Clamp to overall logical garden frame first
       let rx = Math.max(40, Math.min(LOGICAL_WIDTH - 40, nextX));
       let ry = Math.max(260, Math.min(LOGICAL_HEIGHT - 40, nextY));
+      let blockedWalkable = rx !== nextX || ry !== nextY;
+      let hitObstacle = null;
 
-      // Keep explorer inside walkable terraces & crystal bridges with smooth wall/bridge sliding
+      // Keep explorer inside walkable terraces & activated crystal bridges (inactive spans stay blocked)
       if (!this.isPointWalkable(rx, ry)) {
+        blockedWalkable = true;
         const slideX = this.isPointWalkable(rx, prevY);
         const slideY = this.isPointWalkable(prevX, ry);
 
@@ -696,7 +713,7 @@
         } else if (slideY) {
           rx = prevX;
         } else {
-          // Smoothly guide along diagonal bridge slopes when stepping sideways onto/along spans
+          // Smoothly guide along diagonal bridge slopes when stepping sideways onto/along activated spans
           const projected = this.projectToNearestWalkable(rx, ry);
           if (projected.distance <= 14) {
             rx = projected.x;
@@ -708,7 +725,7 @@
         }
       }
 
-      // Resolve solid obstacle collisions (trees, rocks, bamboo, lantern) with smooth push-out
+      // Resolve solid obstacle collisions (trees, rocks, bamboo, lantern) with smooth axis-slide fallback
       const playerRx = 9;
       const playerRy = 4.2;
       for (const obs of this.obstacles) {
@@ -721,14 +738,19 @@
         const normDist = Math.hypot(nx, ny);
 
         if (normDist < 1) {
+          hitObstacle = obs;
           const pushX = normDist > 0.0001 ? (nx / normDist) * sumRx : 0;
           const pushY = normDist > 0.0001 ? (ny / normDist) * sumRy : sumRy;
           const candidateX = obs.x + pushX;
           const candidateY = obs.y + pushY;
 
-          if (this.isPointWalkable(candidateX, candidateY)) {
+          if (this.isPointWalkable(candidateX, candidateY) && !this.isPointInsideObstacle(candidateX, candidateY, playerRx, playerRy)) {
             rx = candidateX;
             ry = candidateY;
+          } else if (this.isPointWalkable(rx, prevY) && !this.isPointInsideObstacle(rx, prevY, playerRx, playerRy)) {
+            ry = prevY;
+          } else if (this.isPointWalkable(prevX, ry) && !this.isPointInsideObstacle(prevX, ry, playerRx, playerRy)) {
+            rx = prevX;
           } else {
             rx = prevX;
             ry = prevY;
@@ -736,7 +758,7 @@
         }
       }
 
-      return { x: rx, y: ry };
+      return { x: rx, y: ry, hitObstacle, blockedWalkable };
     }
   }
 
@@ -757,6 +779,8 @@
       this.walkPhase = 0;
       this.idleTime = 0;
       this.targetPoint = null;
+      this.lastHitObstacle = null;
+      this.lastBlockedWalkable = false;
     }
 
     setTarget(x, y) {
@@ -810,6 +834,8 @@
 
       this.x = resolved.x;
       this.y = resolved.y;
+      this.lastHitObstacle = resolved.hitObstacle || null;
+      this.lastBlockedWalkable = Boolean(resolved.blockedWalkable);
 
       // Measure actual displacement so pressing into an obstacle settles smoothly to idle
       const actualSpeed = dt > 0 ? Math.hypot(this.x - prevX, this.y - prevY) / dt : 0;
@@ -1301,6 +1327,8 @@
       this.hazardStates = this.createHazardStates(LEVELS[0]);
       this.hazardCooldown = 0;
       this.hazardFeedback = { timer: 0, maxTimer: 0.65, x: 0, y: 0 };
+      this.obstacleCooldown = 0;
+      this.obstacleFlash = { timer: 0, maxTimer: 0.38, x: 0, y: 0, rx: 14, ry: 6 };
       this.statusBanner = { text: "", tone: "info", timer: 0 };
       this.lockNoticeCooldown = 0;
 
@@ -1996,6 +2024,8 @@
       this.hazardStates = this.createHazardStates(targetLevel);
       this.hazardCooldown = 0;
       this.hazardFeedback = { timer: 0, maxTimer: 0.65, x: 0, y: 0 };
+      this.obstacleCooldown = 0;
+      this.obstacleFlash = { timer: 0, maxTimer: 0.38, x: 0, y: 0, rx: 14, ry: 6 };
       this.gardenCollider.setBridgeStates(this.bridgeStates);
       this.gardenCollider.setTerraceLimit(targetLevel.terraceCount || TERRACES.length);
       this.statusBanner = { text: "", tone: "info", timer: 0 };
@@ -2046,6 +2076,8 @@
       this.player.facing = "right";
       this.player.walkBlend = 0;
       this.player.targetPoint = null;
+      this.player.lastHitObstacle = null;
+      this.player.lastBlockedWalkable = false;
       this.keysDown.clear();
 
       this.closeHowToPlay();
@@ -2099,6 +2131,8 @@
       this.player.vy = 0;
       this.player.walkBlend = 0;
       this.player.targetPoint = null;
+      this.player.lastHitObstacle = null;
+      this.player.lastBlockedWalkable = false;
       this.keysDown.clear();
       this.polariscope.isDraggingRotation = false;
       this.polariscope.dragBridge = null;
@@ -2502,18 +2536,37 @@
       if (this.lockNoticeCooldown > 0) {
         this.lockNoticeCooldown = Math.max(0, this.lockNoticeCooldown - dt);
       }
+      if (this.obstacleCooldown > 0) {
+        this.obstacleCooldown = Math.max(0, this.obstacleCooldown - dt);
+      }
+      if (this.obstacleFlash.timer > 0) {
+        this.obstacleFlash.timer = Math.max(0, this.obstacleFlash.timer - dt);
+      }
+
+      if (isActivePlay && this.player.lastHitObstacle && this.obstacleCooldown <= 0) {
+        const obs = this.player.lastHitObstacle;
+        this.obstacleCooldown = 0.55;
+        this.obstacleFlash = {
+          timer: 0.38,
+          maxTimer: 0.38,
+          x: obs.x,
+          y: obs.y,
+          rx: obs.rx,
+          ry: obs.ry,
+        };
+      }
 
       // Detect if player is pushing against an inactive barrier/bridge and show clear failure feedback
       if (isActivePlay && this.lockNoticeCooldown <= 0) {
         const moved = Math.hypot(this.player.x - prevPlayerX, this.player.y - prevPlayerY);
         const tryingToMove = Math.hypot(inputAxes.x, inputAxes.y) > 0 || Boolean(this.player.targetPoint);
-        if (tryingToMove && moved < 0.35) {
+        if (tryingToMove && (this.player.lastBlockedWalkable || moved < 0.35)) {
           const curPhase = this.getCurrentBarrierPhase();
           for (const b of this.bridgeStates) {
             if (b.activated) continue;
             const dStart = Math.hypot(this.player.x - b.x1, this.player.y - b.y1);
             const dEnd = Math.hypot(this.player.x - b.x2, this.player.y - b.y2);
-            if (Math.min(dStart, dEnd) <= 24) {
+            if (Math.min(dStart, dEnd) <= 28) {
               b.rejectFeedback = 1;
               if (curPhase.id === "red") b.redDeflectFlash = 1;
               if (curPhase.id === "amber") b.amberPulseFlash = 1;
@@ -2657,7 +2710,7 @@
         }
         this.updateNodes(dt);
         this.updateStressLines(dt);
-        this.updateHazards(dt);
+        this.updateHazards(dt, prevPlayerX, prevPlayerY);
 
         // Detect crossing activated bridges to reach the level Sanctuary goal
         if (this.hasReachedLevelGoal(levelCfg)) {
@@ -2747,7 +2800,7 @@
       }
     }
 
-    updateHazards(dt) {
+    updateHazards(dt, prevPlayerX = this.player.x, prevPlayerY = this.player.y) {
       if (this.hazardCooldown > 0) {
         this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
       }
@@ -2784,27 +2837,28 @@
           h.hitFlash = Math.max(0, h.hitFlash - dt * 2.5);
         }
 
-        // Swept closest-point check along hazard motion segment (prev -> current) for accurate collision
-        const segX = h.x - h.prevX;
-        const segY = h.y - h.prevY;
-        const segLenSq = segX * segX + segY * segY;
+        // Relative swept-segment check (prev -> current for BOTH player and moving hazard)
+        const rel0X = prevPlayerX - h.prevX;
+        const rel0Y = prevPlayerY - h.prevY;
+        const rel1X = this.player.x - h.x;
+        const rel1Y = this.player.y - h.y;
+        const dRelX = rel1X - rel0X;
+        const dRelY = rel1Y - rel0Y;
+        const dRelLenSq = dRelX * dRelX + dRelY * dRelY;
         let tHit = 1;
-        if (segLenSq > 0.0001) {
-          tHit = Math.max(
-            0,
-            Math.min(1, ((this.player.x - h.prevX) * segX + (this.player.y - h.prevY) * segY) / segLenSq)
-          );
+        if (dRelLenSq > 0.0001) {
+          tHit = Math.max(0, Math.min(1, -(rel0X * dRelX + rel0Y * dRelY) / dRelLenSq));
         }
-        const hitX = h.prevX + segX * tHit;
-        const hitY = h.prevY + segY * tHit;
-        const dx = this.player.x - hitX;
-        const dy = this.player.y - hitY;
+        const dx = rel0X + dRelX * tHit;
+        const dy = rel0Y + dRelY * tHit;
+        const hitX = h.prevX + (h.x - h.prevX) * tHit;
+        const hitY = h.prevY + (h.y - h.prevY) * tHit;
         const dist = Math.hypot(dx, dy);
         const targetWarn = dist <= h.activeRadius + 38 ? 1 : 0;
         h.nearWarning += (targetWarn - h.nearWarning) * (1 - Math.exp(-dt * 10));
 
         if (this.hazardCooldown <= 0 && dist <= h.activeRadius + 8.5) {
-          this.hazardCooldown = 1.3;
+          this.hazardCooldown = 1.35;
           h.hitFlash = 1;
           this.hazardFeedback = { timer: 0.65, maxTimer: 0.65, x: hitX, y: hitY };
 
@@ -4843,6 +4897,37 @@
     }
 
     drawHazardEncounterFlash(ctx) {
+      if (this.obstacleFlash && this.obstacleFlash.timer > 0) {
+        const obsRatio = this.obstacleFlash.timer / this.obstacleFlash.maxTimer;
+        const obsProg = 1 - obsRatio;
+        ctx.save();
+        ctx.strokeStyle = `rgba(240, 212, 152, ${obsRatio * 0.72})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(
+          this.obstacleFlash.x,
+          this.obstacleFlash.y,
+          this.obstacleFlash.rx + 7 + obsProg * 8,
+          this.obstacleFlash.ry + 3.5 + obsProg * 4,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (this.hazardCooldown > 0 && this.state.screen === "playing") {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = "rgba(184, 251, 216, 0.62)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(this.player.x, this.player.y + 1, 14, 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       if (!this.hazardFeedback || this.hazardFeedback.timer <= 0) return;
       const ratio = this.hazardFeedback.timer / this.hazardFeedback.maxTimer;
       const progress = 1 - ratio;
