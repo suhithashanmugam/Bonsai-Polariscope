@@ -1252,12 +1252,281 @@
     }
   }
 
+  /**
+   * Lightweight Web Audio API sound effects & tranquil Japanese garden ambience.
+   * Uses DynamicsCompressorNode + per-effect cooldowns to avoid loud overlap,
+   * and degrades gracefully if AudioContext is unavailable or sound is muted.
+   */
+  class GardenAudioEngine {
+    constructor() {
+      this.enabled = true;
+      this.ctx = null;
+      this.masterGain = null;
+      this.compressor = null;
+      this.ambienceNodes = null;
+      this.chimeTimer = null;
+      this.lastPlayedAt = new Map();
+      this.pointScaleIndex = 0;
+    }
+
+    ensureContext() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        try {
+          this.ctx = new AudioCtx();
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.setValueAtTime(-18, this.ctx.currentTime);
+          this.compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+          this.compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
+          this.compressor.attack.setValueAtTime(0.01, this.ctx.currentTime);
+          this.compressor.release.setValueAtTime(0.18, this.ctx.currentTime);
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(this.enabled ? 0.42 : 0, this.ctx.currentTime);
+          this.masterGain.connect(this.compressor);
+          this.compressor.connect(this.ctx.destination);
+        } catch {
+          this.ctx = null;
+          return null;
+        }
+      }
+      if (this.ctx.state === "suspended" && typeof this.ctx.resume === "function") {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    unlock() {
+      if (!this.enabled) return;
+      const ctx = this.ensureContext();
+      if (ctx) {
+        this.startAmbience();
+      }
+    }
+
+    setEnabled(nextEnabled) {
+      this.enabled = Boolean(nextEnabled);
+      if (!this.enabled) {
+        this.stopAmbience();
+        if (this.ctx && this.masterGain) {
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setTargetAtTime(0, now, 0.04);
+        }
+        return;
+      }
+
+      const ctx = this.ensureContext();
+      if (ctx && this.masterGain) {
+        const now = ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(0.42, now, 0.05);
+        this.startAmbience();
+      }
+    }
+
+    toggle() {
+      this.setEnabled(!this.enabled);
+      return this.enabled;
+    }
+
+    canTrigger(key, cooldownMs) {
+      if (!this.enabled) return false;
+      const nowMs = Date.now();
+      const prev = this.lastPlayedAt.get(key) || 0;
+      if (nowMs - prev < cooldownMs) return false;
+      this.lastPlayedAt.set(key, nowMs);
+      return true;
+    }
+
+    scheduleTone({
+      freq,
+      endFreq = null,
+      type = "sine",
+      gain = 0.08,
+      attack = 0.015,
+      decay = 0.24,
+      delay = 0,
+      filterFreq = 0,
+    }) {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.masterGain) return;
+
+      const start = ctx.currentTime + delay;
+      const end = start + attack + decay;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (endFreq && endFreq > 0) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, end);
+      }
+
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(Math.max(0.0002, gain), start + attack);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+
+      if (filterFreq > 0) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(filterFreq, start);
+        osc.connect(filter);
+        filter.connect(env);
+      } else {
+        osc.connect(env);
+      }
+
+      env.connect(this.masterGain);
+      osc.start(start);
+      osc.stop(end + 0.02);
+    }
+
+    startAmbience() {
+      if (!this.enabled || this.ambienceNodes) return;
+      const ctx = this.ensureContext();
+      if (!ctx || !this.masterGain) return;
+
+      const now = ctx.currentTime;
+      const ambGain = ctx.createGain();
+      ambGain.gain.setValueAtTime(0.0001, now);
+      ambGain.gain.linearRampToValueAtTime(0.032, now + 1.2);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(460, now);
+
+      const padA = ctx.createOscillator();
+      padA.type = "sine";
+      padA.frequency.setValueAtTime(196.0, now); // G3 warm drone
+
+      const padB = ctx.createOscillator();
+      padB.type = "sine";
+      padB.frequency.setValueAtTime(293.66, now); // D4 fifth
+
+      const padBGain = ctx.createGain();
+      padBGain.gain.setValueAtTime(0.55, now);
+
+      const lfo = ctx.createOscillator();
+      lfo.type = "sine";
+      lfo.frequency.setValueAtTime(0.11, now);
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.setValueAtTime(0.01, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(ambGain.gain);
+
+      padA.connect(filter);
+      padB.connect(padBGain);
+      padBGain.connect(filter);
+      filter.connect(ambGain);
+      ambGain.connect(this.masterGain);
+
+      padA.start(now);
+      padB.start(now);
+      lfo.start(now);
+
+      this.ambienceNodes = { ambGain, padA, padB, lfo };
+
+      if (!this.chimeTimer) {
+        const chimeNotes = [587.33, 659.25, 783.99, 987.77, 1174.66];
+        let chimeIdx = 0;
+        this.chimeTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+          const note = chimeNotes[chimeIdx % chimeNotes.length];
+          chimeIdx += 1;
+          this.scheduleTone({ freq: note, type: "sine", gain: 0.022, attack: 0.02, decay: 0.65, filterFreq: 1800 });
+        }, 4600);
+      }
+    }
+
+    stopAmbience() {
+      if (this.chimeTimer) {
+        clearInterval(this.chimeTimer);
+        this.chimeTimer = null;
+      }
+      if (this.ambienceNodes && this.ctx) {
+        const { ambGain, padA, padB, lfo } = this.ambienceNodes;
+        const stopAt = this.ctx.currentTime + 0.18;
+        try {
+          ambGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+          padA.stop(stopAt);
+          padB.stop(stopAt);
+          lfo.stop(stopAt);
+        } catch {
+          // Ignore stop errors if already halted
+        }
+        this.ambienceNodes = null;
+      }
+    }
+
+    playPolariscopeActivate() {
+      if (!this.canTrigger("polariscope", 120)) return;
+      this.scheduleTone({ freq: 523.25, type: "triangle", gain: 0.09, attack: 0.01, decay: 0.24, filterFreq: 2400 });
+      this.scheduleTone({ freq: 783.99, type: "sine", gain: 0.085, attack: 0.015, decay: 0.34, delay: 0.05 });
+    }
+
+    playBridgeActivate() {
+      if (!this.canTrigger("bridge", 120)) return;
+      this.scheduleTone({ freq: 392.0, type: "triangle", gain: 0.09, attack: 0.02, decay: 0.38, filterFreq: 2000 });
+      this.scheduleTone({ freq: 587.33, type: "sine", gain: 0.08, attack: 0.02, decay: 0.42, delay: 0.06 });
+      this.scheduleTone({ freq: 783.99, type: "sine", gain: 0.075, attack: 0.02, decay: 0.48, delay: 0.12 });
+    }
+
+    playPoints() {
+      if (!this.canTrigger("points", 95)) return;
+      const scale = [783.99, 880.0, 987.77, 1174.66];
+      const freq = scale[this.pointScaleIndex % scale.length];
+      this.pointScaleIndex += 1;
+      this.scheduleTone({ freq, type: "sine", gain: 0.055, attack: 0.008, decay: 0.16, filterFreq: 2600 });
+    }
+
+    playHazardWarning() {
+      if (!this.canTrigger("hazard", 260)) return;
+      this.scheduleTone({ freq: 220.0, endFreq: 146.83, type: "sawtooth", gain: 0.095, attack: 0.008, decay: 0.22, filterFreq: 680 });
+      this.scheduleTone({ freq: 164.81, endFreq: 110.0, type: "triangle", gain: 0.075, attack: 0.01, decay: 0.2, delay: 0.07, filterFreq: 620 });
+    }
+
+    playLevelComplete() {
+      if (!this.canTrigger("levelComplete", 400)) return;
+      const notes = [587.33, 739.99, 880.0, 1174.66];
+      notes.forEach((freq, i) => {
+        this.scheduleTone({
+          freq,
+          type: "triangle",
+          gain: 0.085,
+          attack: 0.015,
+          decay: 0.36,
+          delay: i * 0.09,
+          filterFreq: 2800,
+        });
+      });
+    }
+
+    playGameVictory() {
+      if (!this.canTrigger("victory", 500)) return;
+      const notes = [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66];
+      notes.forEach((freq, i) => {
+        this.scheduleTone({
+          freq,
+          type: i >= 3 ? "sine" : "triangle",
+          gain: 0.09,
+          attack: 0.02,
+          decay: i === notes.length - 1 ? 0.72 : 0.36,
+          delay: i * 0.09,
+          filterFreq: 3200,
+        });
+      });
+    }
+  }
+
   /** Main Bonsai Polariscope foundation renderer & menu controller. */
   class BonsaiPolariscopeGame {
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.hud = new HUDController();
+      this.audio = new GardenAudioEngine();
       this.particles = new AmbientParticles(30);
 
       // DOM containers for Main Menu, Objective Bar, How to Play & Level Complete
@@ -1357,6 +1626,7 @@
       this.player = new PlayerCharacter(222, 479, this.gardenCollider);
       this.keysDown = new Set();
       this.modeBtnEl = document.getElementById("btn-control-mode");
+      this.soundBtnEl = document.getElementById("btn-sound-toggle");
 
       // Canopy-pruning dual-filter polariscope visual & smooth rotation state
       this.polariscope = {
@@ -1391,6 +1661,7 @@
       this.bindEvents();
       this.resize();
       this.updateModeUI();
+      this.updateSoundUI();
       this.hud.render(this.state);
       requestAnimationFrame((ts) => this.loop(ts));
     }
@@ -1635,6 +1906,7 @@
       node.activated = true;
       node.activateAnim = 0.02;
       this.state.score += 100;
+      this.audio.playPolariscopeActivate();
       const doneNodes = this.nodeStates.filter((n) => n.activated).length;
       const spanNum = node.bridgeIndex + 1;
       this.showStatusBanner(
@@ -1745,6 +2017,7 @@
       target.activated = true;
       target.activateAnim = 0.02;
       this.state.score += 150;
+      this.audio.playBridgeActivate();
       const activeCount = this.bridgeStates.filter((b) => b.activated).length;
       const allActive = activeCount === this.bridgeStates.length;
       this.showStatusBanner(
@@ -2041,6 +2314,21 @@
       this.modeBtnEl.classList.toggle("is-walk-mode", isWalk);
     }
 
+    toggleSound() {
+      const next = this.audio.toggle();
+      this.updateSoundUI();
+      return next;
+    }
+
+    updateSoundUI() {
+      if (!this.soundBtnEl) return;
+      const isOn = this.audio.enabled;
+      this.soundBtnEl.textContent = isOn ? "Sound: ON" : "Sound: OFF";
+      this.soundBtnEl.setAttribute("aria-pressed", String(isOn));
+      this.soundBtnEl.classList.toggle("is-sound-on", isOn);
+      this.soundBtnEl.classList.toggle("is-sound-off", !isOn);
+    }
+
     getActiveLevelConfig() {
       return LEVELS.find((lvl) => lvl.id === this.state.level) || LEVELS[0];
     }
@@ -2063,7 +2351,10 @@
           <span class="level-name">${level.name}</span>
           <span class="level-meta">${level.spans}</span>
         `;
-        card.addEventListener("click", () => this.startLevel(level.id));
+        card.addEventListener("click", () => {
+          this.audio.unlock();
+          this.startLevel(level.id);
+        });
         this.levelGridEl.appendChild(card);
       }
     }
@@ -2178,6 +2469,11 @@
       this.state.levelCompleted = true;
       this.state.completionShown = true;
       this.state.score += 250;
+      if (levelCfg.id >= LEVELS.length) {
+        this.audio.playGameVictory();
+      } else {
+        this.audio.playLevelComplete();
+      }
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.walkBlend = 0;
@@ -2277,9 +2573,15 @@
       const replayLevelBtn = document.getElementById("btn-replay-level");
       const completeMenuBtn = document.getElementById("btn-complete-menu");
 
-      if (startBtn) startBtn.addEventListener("click", () => this.startLevel(1));
-      if (howToBtn) howToBtn.addEventListener("click", () => this.openHowToPlay());
-      if (this.modeBtnEl) this.modeBtnEl.addEventListener("click", () => this.toggleControlMode());
+      if (startBtn) startBtn.addEventListener("click", () => { this.audio.unlock(); this.startLevel(1); });
+      if (howToBtn) howToBtn.addEventListener("click", () => { this.audio.unlock(); this.openHowToPlay(); });
+      if (this.modeBtnEl) this.modeBtnEl.addEventListener("click", () => { this.audio.unlock(); this.toggleControlMode(); });
+      if (this.soundBtnEl) {
+        this.soundBtnEl.addEventListener("click", () => {
+          this.toggleSound();
+          if (this.soundBtnEl.blur) this.soundBtnEl.blur();
+        });
+      }
       if (backMenuBtn) backMenuBtn.addEventListener("click", () => this.openMenu());
       if (closeModalBtn) closeModalBtn.addEventListener("click", () => this.closeHowToPlay());
       if (confirmModalBtn) confirmModalBtn.addEventListener("click", () => this.closeHowToPlay());
@@ -2311,6 +2613,7 @@
       }
 
       window.addEventListener("keydown", (e) => {
+        this.audio.unlock();
         if (e.key === "Escape" && this.modalEl && !this.modalEl.hidden) {
           this.closeHowToPlay();
           return;
@@ -2406,6 +2709,7 @@
       });
 
       this.canvas.addEventListener("pointerdown", (e) => {
+        this.audio.unlock();
         if (this.state.screen !== "playing" || this.state.levelCompleted) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
         const clickedNode = this.findNodeAtPoint(lx, ly);
@@ -2938,6 +3242,7 @@
           this.player.vy = 0;
           this.player.targetPoint = null;
           this.state.score = Math.max(0, this.state.score - 35);
+          this.audio.playHazardWarning();
           this.showStatusBanner(
             `${h.label} Encountered! Pushed to safe footing (-35 Score)`,
             "misaligned",
@@ -2987,6 +3292,7 @@
           if (inside && b.isAligned && !line.highlighted) {
             line.highlighted = true;
             this.state.score += 25;
+            this.audio.playPoints();
             stateChanged = true;
           }
 
@@ -2998,6 +3304,7 @@
         if (nowAll && !b.allHighlighted) {
           b.allHighlighted = true;
           stateChanged = true;
+          this.audio.playPolariscopeActivate();
           this.showStatusBanner(
             `Span ${b.index + 1} Ready! Keep Aligned & Press Space or Tap Span to Activate`,
             "aligned",

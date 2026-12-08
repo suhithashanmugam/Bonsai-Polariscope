@@ -524,6 +524,7 @@ body {
 }
 
 .hud-mode-btn,
+.hud-sound-btn,
 .hud-menu-btn {
   padding: 8px 13px;
   border-radius: var(--radius-md);
@@ -538,12 +539,20 @@ body {
   transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 
-.hud-mode-btn.is-walk-mode {
+.hud-mode-btn.is-walk-mode,
+.hud-sound-btn.is-sound-on {
   border-color: var(--accent-jade);
   color: #c9f7e8;
 }
 
+.hud-sound-btn.is-sound-off {
+  border-color: rgba(185, 200, 180, 0.3);
+  background: rgba(24, 36, 30, 0.85);
+  color: var(--text-sage);
+}
+
 .hud-mode-btn:hover,
+.hud-sound-btn:hover,
 .hud-menu-btn:hover {
   border-color: var(--accent-amber);
   background: rgba(54, 83, 66, 0.95);
@@ -907,6 +916,7 @@ body {
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible,
 .hud-mode-btn:focus-visible,
+.hud-sound-btn:focus-visible,
 .hud-menu-btn:focus-visible,
 .modal-close-btn:focus-visible {
   outline: 2px solid var(--accent-amber);
@@ -1461,6 +1471,7 @@ body {
   }
 
   .hud-mode-btn,
+  .hud-sound-btn,
   .hud-menu-btn {
     flex: 1;
     padding: 7px 10px;
