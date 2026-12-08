@@ -77,7 +77,12 @@
 
     lensRim: "#d4a664",
     lensRimDark: "#7d5b2f",
+    lensBronze: "#59432b",
+    lensCedar: "#7a5136",
     lensTint: "rgba(116, 214, 194, 0.12)",
+    lensCyan: "#4be8e0",
+    lensBlue: "#5ca2ff",
+    lensViolet: "#a978ff",
     stressColors: ["#6be4d2", "#a5e67a", "#f2c66d", "#e87ea1"],
   });
 
@@ -990,14 +995,16 @@
       this.player = new PlayerCharacter(222, 479, this.gardenCollider);
       this.keysDown = new Set();
 
-      // Basic polariscope visual element centered over the middle bridge
+      // Canopy-pruning dual-filter polariscope visual
       this.polariscope = {
-        x: 655,
-        y: 398,
-        targetX: 655,
-        targetY: 398,
-        radius: 74,
+        x: 300,
+        y: 425,
+        targetX: 300,
+        targetY: 425,
+        radius: 56,
+        filterOffset: 24,
         angle: LEVELS[0].initialAngle,
+        rotationFeedback: 0,
         pointerActive: false,
       };
 
@@ -1052,9 +1059,14 @@
       this.state.score = 0;
       this.state.progress = 0;
       this.polariscope.angle = targetLevel.initialAngle;
+      this.polariscope.rotationFeedback = 0;
       this.polariscope.pointerActive = false;
       this.player.x = 222;
       this.player.y = 479;
+      this.polariscope.x = this.player.x + 76;
+      this.polariscope.y = this.player.y - 54;
+      this.polariscope.targetX = this.polariscope.x;
+      this.polariscope.targetY = this.polariscope.y;
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.facing = "right";
@@ -1161,6 +1173,7 @@
           e.preventDefault();
           this.polariscope.angle =
             (this.polariscope.angle + Math.sign(e.deltaY) * 0.18 + Math.PI * 2) % (Math.PI * 2);
+          this.polariscope.rotationFeedback = 1;
         },
         { passive: false }
       );
@@ -1221,15 +1234,43 @@
         this.state.screen === "playing"
           ? (this.keysDown.has("e") ? 1 : 0) - (this.keysDown.has("q") ? 1 : 0)
           : 0;
-      const rotSpeed = rotateDir !== 0 ? rotateDir * 2.2 : 0.45;
+      const rotSpeed = rotateDir !== 0 ? rotateDir * 2.2 : 0.35;
       this.polariscope.angle = (this.polariscope.angle + dt * rotSpeed + Math.PI * 2) % (Math.PI * 2);
 
-      if (!this.polariscope.pointerActive) {
-        this.polariscope.targetX = 655 + Math.sin(this.state.time * 0.55) * 42;
-        this.polariscope.targetY = 398 + Math.cos(this.state.time * 0.7) * 14;
+      if (rotateDir !== 0) {
+        this.polariscope.rotationFeedback = Math.min(1, this.polariscope.rotationFeedback + dt * 5);
+      } else {
+        this.polariscope.rotationFeedback = Math.max(0, this.polariscope.rotationFeedback - dt * 2.6);
       }
 
-      const ease = 1 - Math.exp(-dt * 6);
+      // Position polariscope clearly near the player when idle, or over middle bridge on Menu
+      if (!this.polariscope.pointerActive) {
+        if (this.state.screen === "playing") {
+          const facingOffset =
+            this.player.facing === "left"
+              ? { x: -78, y: -52 }
+              : this.player.facing === "up"
+                ? { x: 0, y: -82 }
+                : this.player.facing === "down"
+                  ? { x: 46, y: -44 }
+                  : { x: 78, y: -52 };
+
+          const hoverBob = Math.sin(this.state.time * 1.6) * 4;
+          this.polariscope.targetX = Math.max(
+            110,
+            Math.min(LOGICAL_WIDTH - 110, this.player.x + facingOffset.x)
+          );
+          this.polariscope.targetY = Math.max(
+            95,
+            Math.min(LOGICAL_HEIGHT - 115, this.player.y + facingOffset.y + hoverBob)
+          );
+        } else {
+          this.polariscope.targetX = 655 + Math.sin(this.state.time * 0.55) * 42;
+          this.polariscope.targetY = 398 + Math.cos(this.state.time * 0.7) * 14;
+        }
+      }
+
+      const ease = 1 - Math.exp(-dt * 7);
       this.polariscope.x += (this.polariscope.targetX - this.polariscope.x) * ease;
       this.polariscope.y += (this.polariscope.targetY - this.polariscope.y) * ease;
     }
@@ -2032,82 +2073,307 @@
     }
 
     drawPolariscopeVisual(ctx, lens) {
-      const { x, y, radius, angle } = lens;
+      const { x, y, radius, filterOffset, angle, rotationFeedback } = lens;
+      const scissorShift = Math.sin(angle) * 2.5;
+      const filters = [
+        {
+          cx: -filterOffset - scissorShift,
+          cy: -3,
+          gridAngle: angle,
+          glowColor: PALETTE.lensCyan,
+          glassStart: "rgba(75, 232, 224, 0.18)",
+          glassEnd: "rgba(92, 162, 255, 0.1)",
+        },
+        {
+          cx: filterOffset + scissorShift,
+          cy: 3,
+          gridAngle: -angle * 0.65,
+          glowColor: PALETTE.lensViolet,
+          glassStart: "rgba(169, 120, 255, 0.18)",
+          glassEnd: "rgba(92, 162, 255, 0.1)",
+        },
+      ];
 
-      // Clipped interior view revealing photoelastic stress lines on any bridge inside the lens
+      const feedbackBoost = rotationFeedback * 0.18;
+
+      // 1. Subtle cyan, blue & violet optical aura around the dual filters
+      ctx.save();
+      ctx.translate(x, y);
+      for (const f of filters) {
+        const aura = ctx.createRadialGradient(f.cx, f.cy, radius * 0.3, f.cx, f.cy, radius * 1.42);
+        aura.addColorStop(0, f.glowColor);
+        aura.addColorStop(0.55, PALETTE.lensBlue);
+        aura.addColorStop(1, "rgba(19, 32, 25, 0)");
+        ctx.globalAlpha = 0.14 + feedbackBoost * 0.65;
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(f.cx, f.cy, radius * 1.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 2. Clipped optical union revealing bridge stress lines, dual-tint glass & light rays
       ctx.save();
       ctx.beginPath();
-      ctx.arc(x, y, radius - 4, 0, Math.PI * 2);
+      for (const f of filters) {
+        ctx.moveTo(x + f.cx + (radius - 4), y + f.cy);
+        ctx.arc(x + f.cx, y + f.cy, radius - 4, 0, Math.PI * 2);
+      }
       ctx.clip();
 
-      ctx.fillStyle = PALETTE.lensTint;
-      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      // Subtle translucent cyan / blue / violet filter wash
+      ctx.save();
+      ctx.translate(x, y);
+      for (const f of filters) {
+        const glassGrad = ctx.createRadialGradient(
+          f.cx - radius * 0.25,
+          f.cy - radius * 0.25,
+          6,
+          f.cx,
+          f.cy,
+          radius
+        );
+        glassGrad.addColorStop(0, f.glassStart);
+        glassGrad.addColorStop(1, f.glassEnd);
+        ctx.fillStyle = glassGrad;
+        ctx.beginPath();
+        ctx.arc(f.cx, f.cy, radius - 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
+      // Photoelastic bridge stress lines revealed inside either optical filter
       for (const bridge of BRIDGES) {
         this.drawCrystalBridge(ctx, bridge, true);
       }
 
-      // Polarization grid lines rotating inside the lens
+      // Subtle light rays streaming diagonally through the filters + rotating grating lines
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(angle);
-      ctx.strokeStyle = "rgba(180, 245, 232, 0.22)";
-      ctx.lineWidth = 1;
-      for (let offset = -radius; offset <= radius; offset += 16) {
-        ctx.beginPath();
-        ctx.moveTo(offset, -radius);
-        ctx.lineTo(offset, radius);
-        ctx.stroke();
+      this.drawFilterLightRays(ctx, radius, angle, feedbackBoost);
+      for (const f of filters) {
+        this.drawFilterGratingAndSheen(ctx, f, radius);
       }
       ctx.restore();
       ctx.restore();
 
-      // Brass polariscope outer ring, degree ticks & optical handle
+      // 3. Canopy-pruning caliper frame, dual bezels, central rotation gear & readout
       ctx.save();
       ctx.translate(x, y);
 
+      this.drawPruningCaliperHandles(ctx, radius, scissorShift);
+
+      for (const f of filters) {
+        this.drawFilterBezel(ctx, f, radius, angle, rotationFeedback);
+      }
+
+      this.drawPolariscopeHub(ctx, angle, rotationFeedback);
+
+      // Compact angle badge tucked cleanly beneath the pruning handles
+      const degrees = Math.round(((angle * 180) / Math.PI) % 360);
+      ctx.fillStyle = "rgba(17, 30, 23, 0.88)";
+      ctx.strokeStyle =
+        rotationFeedback > 0.05 ? PALETTE.lensCyan : "rgba(212, 166, 100, 0.6)";
+      ctx.lineWidth = rotationFeedback > 0.05 ? 1.6 : 1;
+      ctx.beginPath();
+      ctx.roundRect(-30, radius + 16, 60, 19, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = rotationFeedback > 0.05 ? "#b8f7ef" : "#f4efe4";
+      ctx.font = "600 11px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`θ ${String(degrees).padStart(3, "0")}°`, 0, radius + 26);
+
+      ctx.restore();
+    }
+
+    drawFilterLightRays(ctx, radius, angle, feedbackBoost) {
+      ctx.save();
+      const rayAlpha = 0.08 + feedbackBoost * 0.45;
+      const rayShift = Math.sin(angle * 2) * 8;
+      const rayGrad = ctx.createLinearGradient(-radius, -radius, radius, radius);
+      rayGrad.addColorStop(0, `rgba(75, 232, 224, ${rayAlpha})`);
+      rayGrad.addColorStop(0.5, `rgba(92, 162, 255, ${rayAlpha * 1.15})`);
+      rayGrad.addColorStop(1, `rgba(169, 120, 255, ${rayAlpha})`);
+      ctx.fillStyle = rayGrad;
+
+      for (const offset of [-32, -8, 16, 38]) {
+        ctx.beginPath();
+        ctx.moveTo(offset - 18 + rayShift, -radius * 1.1);
+        ctx.lineTo(offset - 6 + rayShift, -radius * 1.1);
+        ctx.lineTo(offset + 28 + rayShift, radius * 1.1);
+        ctx.lineTo(offset + 14 + rayShift, radius * 1.1);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawFilterGratingAndSheen(ctx, filter, radius) {
+      ctx.save();
+      ctx.translate(filter.cx, filter.cy);
+
+      // Rotating polarization grid lines
+      ctx.save();
+      ctx.rotate(filter.gridAngle);
+      ctx.strokeStyle = "rgba(210, 245, 255, 0.16)";
+      ctx.lineWidth = 1;
+      for (let offset = -radius + 10; offset <= radius - 10; offset += 14) {
+        ctx.beginPath();
+        ctx.moveTo(offset, -radius + 8);
+        ctx.lineTo(offset, radius - 8);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Delicate optical glass rim sheen
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 8, -Math.PI * 0.85, -Math.PI * 0.35);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawPruningCaliperHandles(ctx, radius, scissorShift) {
+      ctx.save();
+      // Left & right cedar-and-bronze bonsai pruning handles meeting at central pivot
+      for (const dir of [-1, 1]) {
+        ctx.save();
+        ctx.scale(dir, 1);
+
+        // Bronze structural arm supporting the filter ring
+        ctx.strokeStyle = PALETTE.lensBronze;
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(16 + scissorShift * 0.5, radius * 0.52, 26 + scissorShift, radius + 10);
+        ctx.stroke();
+
+        // Warm cedar-wood pruning grip
+        ctx.strokeStyle = PALETTE.lensCedar;
+        ctx.lineWidth = 7.5;
+        ctx.beginPath();
+        ctx.moveTo(19 + scissorShift * 0.6, radius * 0.72);
+        ctx.quadraticCurveTo(24 + scissorShift, radius * 0.94, 30 + scissorShift, radius + 12);
+        ctx.stroke();
+
+        // Brass end ferrule & tiny botanical leaf inlay
+        ctx.fillStyle = PALETTE.lensRim;
+        ctx.beginPath();
+        ctx.arc(30 + scissorShift, radius + 12, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    drawFilterBezel(ctx, filter, radius, angle, rotationFeedback) {
+      ctx.save();
+      ctx.translate(filter.cx, filter.cy);
+
+      // Dark bronze base ring + brushed brass outer bezel
       ctx.strokeStyle = PALETTE.lensRimDark;
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 6.5;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.strokeStyle = PALETTE.lensRim;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.stroke();
 
       // Rotating dial notches
       ctx.save();
-      ctx.rotate(angle);
+      ctx.rotate(filter.gridAngle);
       ctx.strokeStyle = "#f4efe4";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.6;
       for (let i = 0; i < 8; i++) {
         const a = (Math.PI / 4) * i;
-        const inner = i % 2 === 0 ? radius - 9 : radius - 5;
+        const inner = i % 2 === 0 ? radius - 7 : radius - 4;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
-        ctx.lineTo(Math.cos(a) * (radius + 2), Math.sin(a) * (radius + 2));
+        ctx.lineTo(Math.cos(a) * (radius + 1.5), Math.sin(a) * (radius + 1.5));
         ctx.stroke();
       }
       ctx.restore();
 
-      // Angle badge below the polariscope ring
-      const degrees = Math.round(((angle * 180) / Math.PI) % 360);
-      ctx.fillStyle = "rgba(19, 32, 25, 0.85)";
-      ctx.strokeStyle = "rgba(212, 166, 100, 0.55)";
-      ctx.lineWidth = 1;
+      // Visual feedback pulse ring when rotating filters
+      if (rotationFeedback > 0.02) {
+        ctx.strokeStyle = filter.glowColor;
+        ctx.globalAlpha = rotationFeedback * 0.72;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 4.5, angle, angle + Math.PI * 0.85);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    drawPolariscopeHub(ctx, angle, rotationFeedback) {
+      ctx.save();
+
+      // Soft central intersection glow
+      const hubGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+      hubGlow.addColorStop(0, `rgba(120, 215, 255, ${0.35 + rotationFeedback * 0.35})`);
+      hubGlow.addColorStop(1, "rgba(169, 120, 255, 0)");
+      ctx.fillStyle = hubGlow;
       ctx.beginPath();
-      ctx.roundRect(-30, radius + 8, 60, 20, 6);
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visible rotating 12-tooth brass gear mechanism
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.fillStyle = PALETTE.lensRimDark;
+      ctx.strokeStyle = PALETTE.lensRim;
+      ctx.lineWidth = 1.2;
+
+      const teeth = 12;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const r = i % 2 === 0 ? 12.5 : 9.5;
+        const a = (Math.PI / teeth) * i;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#f4efe4";
-      ctx.font = "600 11px 'Segoe UI', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(`θ ${String(degrees).padStart(3, "0")}°`, 0, radius + 18.5);
+      // Twin phase-indicator needles (cyan & violet)
+      ctx.strokeStyle = PALETTE.lensCyan;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, 0);
+      ctx.stroke();
+
+      ctx.strokeStyle = PALETTE.lensViolet;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(-angle * 1.65) * 14, Math.sin(-angle * 1.65) * 14);
+      ctx.stroke();
+      ctx.restore();
+
+      // Central faceted jade-crystal pivot jewel
+      ctx.fillStyle = PALETTE.playerLens;
+      ctx.strokeStyle = "#f4efe4";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     }
