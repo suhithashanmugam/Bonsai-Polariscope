@@ -299,18 +299,36 @@ body {
 }
 
 .hud-card-barrier[data-phase="amber"] {
-  border-color: rgba(240, 182, 82, 0.72);
-  box-shadow: 0 0 12px rgba(240, 182, 82, 0.24);
+  border-color: rgba(255, 196, 86, 0.92);
+  background: linear-gradient(165deg, rgba(84, 60, 20, 0.72), rgba(44, 32, 14, 0.85));
+  box-shadow: 0 0 16px rgba(248, 188, 76, 0.36), inset 0 0 10px rgba(255, 204, 96, 0.14);
 }
 
 .hud-card-barrier[data-phase="amber"] .hud-value {
-  color: #ffe2a8;
+  color: #ffeab8;
+  text-shadow: 0 0 8px rgba(248, 188, 76, 0.45);
 }
 
 .hud-card-barrier[data-phase="amber"] .barrier-dot,
 .hud-card-barrier[data-phase="amber"] .barrier-fill {
-  background-color: #f0b652;
-  box-shadow: 0 0 8px rgba(240, 182, 82, 0.7);
+  background-color: #ffbe4d;
+  box-shadow: 0 0 10px rgba(255, 190, 77, 0.88);
+}
+
+.hud-card-barrier[data-phase="amber"] .barrier-dot {
+  animation: amberPhaseBeacon 1.45s ease-in-out infinite;
+}
+
+@keyframes amberPhaseBeacon {
+  0%,
+  100% {
+    transform: scale(0.92);
+    box-shadow: 0 0 6px rgba(255, 190, 77, 0.7);
+  }
+  50% {
+    transform: scale(1.2);
+    box-shadow: 0 0 14px rgba(255, 214, 118, 0.98);
+  }
 }
 
 .hud-card-barrier[data-phase="cyan"] {
@@ -1138,7 +1156,8 @@ body {
   .prism-orb,
   .menu-panel,
   .modal-card,
-  .hud-card-barrier[data-phase="red"] .barrier-dot {
+  .hud-card-barrier[data-phase="red"] .barrier-dot,
+  .hud-card-barrier[data-phase="amber"] .barrier-dot {
     animation: none;
   }
 }
