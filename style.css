@@ -196,6 +196,21 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.hud-card-level {
+  min-width: 96px;
+}
+
+.hud-level-name {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--accent-jade);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 112px;
+  line-height: 1.15;
+}
+
 .hud-card-progress {
   min-width: 132px;
   gap: 4px;
@@ -950,6 +965,127 @@ body {
   width: 100%;
 }
 
+/* In-game Level Label & Guided Objective Banner */
+.objective-banner {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 6;
+  max-width: min(470px, calc(100% - 28px));
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: rgba(15, 29, 22, 0.84);
+  border: 1px solid rgba(107, 196, 166, 0.42);
+  box-shadow: 0 10px 24px rgba(5, 12, 9, 0.45);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.objective-banner[hidden] {
+  display: none;
+}
+
+.objective-banner[data-tone="ready"] {
+  border-color: rgba(92, 242, 234, 0.72);
+  box-shadow: 0 0 18px rgba(75, 232, 224, 0.2), 0 10px 24px rgba(5, 12, 9, 0.45);
+}
+
+.objective-banner[data-tone="complete"] {
+  border-color: rgba(128, 240, 176, 0.78);
+  box-shadow: 0 0 18px rgba(107, 196, 166, 0.25), 0 10px 24px rgba(5, 12, 9, 0.45);
+}
+
+.objective-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.objective-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-amber);
+}
+
+.objective-step-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent-jade);
+  background: rgba(107, 196, 166, 0.14);
+  border: 1px solid rgba(107, 196, 166, 0.36);
+  white-space: nowrap;
+}
+
+.objective-text {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-washi);
+}
+
+/* Level Complete Modal */
+.level-complete-card {
+  width: min(490px, 100%);
+}
+
+.complete-emblem {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  color: #14241c;
+  background: linear-gradient(135deg, var(--accent-jade), var(--accent-amber));
+  box-shadow: 0 0 16px rgba(107, 196, 166, 0.35);
+  flex-shrink: 0;
+}
+
+.complete-summary {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-sage);
+}
+
+.complete-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.complete-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(19, 34, 27, 0.72);
+  border: 1px solid var(--border-moss);
+}
+
+.complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.complete-actions .btn-primary,
+.complete-actions .btn-secondary {
+  flex: 1 1 auto;
+}
+
 /* Instruction Area */
 .controls-hint {
   flex: 0 0 auto;
@@ -1158,6 +1294,25 @@ body {
 
   .controls-hint {
     justify-content: flex-start;
+  }
+
+  .objective-banner {
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    padding: 7px 10px;
+  }
+
+  .objective-text {
+    font-size: 0.72rem;
+  }
+
+  .complete-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .complete-actions {
+    flex-direction: column;
   }
 
   .hint-item {

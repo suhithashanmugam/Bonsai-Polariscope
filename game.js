@@ -101,20 +101,20 @@
   const LEVELS = Object.freeze([
     {
       id: 1,
-      name: "Dawn Moss Terrace",
-      spans: "3 Spans · 9 Stress Lines",
+      name: "Zen Garden",
+      spans: "1 Crystal Bridge · 3 Stress Lines",
       swatch: "#7fa872",
       skyTop: "#13221b",
       skyMid: "#1e372b",
       skyHorizon: "#2f5241",
-      sunGlow: "rgba(232, 201, 145, 0.22)",
+      sunGlow: "rgba(232, 201, 145, 0.24)",
+      terraceCount: 2,
       initialAngle: 0.14,
-      toleranceDeg: 16,
-      phaseDuration: 4.8,
+      toleranceDeg: 18,
+      phaseDuration: 5.2,
+      goal: { x: 432, y: 424, radius: 22, label: "Zen Sanctuary" },
       bridgeConfigs: [
-        { optimalDeg: 35, requiredPhase: "cyan", stressRatios: [0.22, 0.5, 0.78] },
-        { optimalDeg: 92, requiredPhase: "amber", stressRatios: [0.2, 0.5, 0.8] },
-        { optimalDeg: 145, requiredPhase: "cyan", stressRatios: [0.24, 0.52, 0.78] },
+        { bridgeIndex: 0, shape: "straight", optimalDeg: 45, requiredPhase: "cyan", stressRatios: [0.24, 0.5, 0.76] },
       ],
     },
     {
@@ -126,13 +126,15 @@
       skyMid: "#29333c",
       skyHorizon: "#464952",
       sunGlow: "rgba(238, 179, 173, 0.25)",
+      terraceCount: 4,
       initialAngle: 0.35,
       toleranceDeg: 14,
       phaseDuration: 3.6,
+      goal: { x: 1175, y: 318, radius: 22, label: "Sakura Sanctuary" },
       bridgeConfigs: [
-        { optimalDeg: 58, requiredPhase: "red", stressRatios: [0.2, 0.5, 0.8] },
-        { optimalDeg: 118, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 164, requiredPhase: "cyan", stressRatios: [0.22, 0.52, 0.78] },
+        { bridgeIndex: 0, optimalDeg: 58, requiredPhase: "red", stressRatios: [0.2, 0.5, 0.8] },
+        { bridgeIndex: 1, optimalDeg: 118, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 2, optimalDeg: 164, requiredPhase: "cyan", stressRatios: [0.22, 0.52, 0.78] },
       ],
     },
     {
@@ -144,13 +146,15 @@
       skyMid: "#362b24",
       skyHorizon: "#594333",
       sunGlow: "rgba(232, 165, 98, 0.26)",
+      terraceCount: 4,
       initialAngle: 0.95,
       toleranceDeg: 12,
       phaseDuration: 3.4,
+      goal: { x: 1175, y: 318, radius: 22, label: "Maple Sanctuary" },
       bridgeConfigs: [
-        { optimalDeg: 24, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 84, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 138, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 0, optimalDeg: 24, requiredPhase: "amber", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 1, optimalDeg: 84, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 2, optimalDeg: 138, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
       ],
     },
     {
@@ -162,13 +166,15 @@
       skyMid: "#183934",
       skyHorizon: "#28584e",
       sunGlow: "rgba(126, 224, 197, 0.24)",
+      terraceCount: 4,
       initialAngle: 1.48,
       toleranceDeg: 10,
       phaseDuration: 3.1,
+      goal: { x: 1175, y: 318, radius: 22, label: "Jade Sanctuary" },
       bridgeConfigs: [
-        { optimalDeg: 48, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 106, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 158, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { bridgeIndex: 0, optimalDeg: 48, requiredPhase: "cyan", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 1, optimalDeg: 106, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 2, optimalDeg: 158, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
       ],
     },
     {
@@ -180,13 +186,15 @@
       skyMid: "#142433",
       skyHorizon: "#223b4a",
       sunGlow: "rgba(220, 228, 248, 0.22)",
+      terraceCount: 4,
       initialAngle: 2.02,
       toleranceDeg: 9,
       phaseDuration: 2.8,
+      goal: { x: 1175, y: 318, radius: 22, label: "Moonlit Sanctuary" },
       bridgeConfigs: [
-        { optimalDeg: 18, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
-        { optimalDeg: 74, requiredPhase: "cyan", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
-        { optimalDeg: 132, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { bridgeIndex: 0, optimalDeg: 18, requiredPhase: "red", stressRatios: [0.18, 0.4, 0.62, 0.84] },
+        { bridgeIndex: 1, optimalDeg: 74, requiredPhase: "cyan", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
+        { bridgeIndex: 2, optimalDeg: 132, requiredPhase: "amber", stressRatios: [0.15, 0.33, 0.51, 0.69, 0.86] },
       ],
     },
   ]);
@@ -386,6 +394,7 @@
   class HUDController {
     constructor() {
       this.levelEl = document.getElementById("hud-level");
+      this.levelNameEl = document.getElementById("hud-level-name");
       this.scoreEl = document.getElementById("hud-score");
       this.angleEl = document.getElementById("hud-angle");
       this.angleCardEl = document.getElementById("hud-angle-card");
@@ -402,6 +411,7 @@
 
     render({
       level,
+      levelName = "",
       score,
       progress,
       angleDegrees = 0,
@@ -418,6 +428,9 @@
     }) {
       const clampedProgress = Math.max(0, Math.min(100, Math.round(progress)));
       this.levelEl.textContent = String(level).padStart(2, "0");
+      if (this.levelNameEl) {
+        this.levelNameEl.textContent = levelName;
+      }
       this.scoreEl.textContent = String(score).padStart(4, "0");
       if (this.angleEl) {
         this.angleEl.textContent = `${String(angleDegrees).padStart(3, "0")}°`;
@@ -471,6 +484,7 @@
         maxY: t.y + 20,
       }));
 
+      this.activeTerraceCount = this.walkZones.length;
       this.bridgeStates = bridgeStates;
 
       // Solid footprints for trees, terrace rocks, bamboo clumps, and terrace lantern
@@ -515,8 +529,13 @@
       this.bridgeStates = bridgeStates;
     }
 
+    setTerraceLimit(count) {
+      this.activeTerraceCount = Math.max(1, Math.min(this.walkZones.length, count || this.walkZones.length));
+    }
+
     isPointWalkable(x, y) {
-      for (const z of this.walkZones) {
+      for (let i = 0; i < this.activeTerraceCount; i++) {
+        const z = this.walkZones[i];
         if (x >= z.minX && x <= z.maxX && y >= z.minY && y <= z.maxY) {
           return true;
         }
@@ -536,7 +555,8 @@
       let bestY = y;
       let bestDist = Infinity;
 
-      for (const z of this.walkZones) {
+      for (let i = 0; i < this.activeTerraceCount; i++) {
+        const z = this.walkZones[i];
         const cx = Math.max(z.minX, Math.min(z.maxX, x));
         const cy = Math.max(z.minY, Math.min(z.maxY, y));
         const d = Math.hypot(x - cx, y - cy);
@@ -1103,30 +1123,49 @@
       this.hud = new HUDController();
       this.particles = new AmbientParticles(30);
 
-      // DOM containers for Main Menu & How to Play modal
+      // DOM containers for Main Menu, Objective Bar, How to Play & Level Complete
       this.shellEl = document.getElementById("game-shell");
       this.menuEl = document.getElementById("main-menu");
       this.levelGridEl = document.getElementById("level-grid");
       this.modalEl = document.getElementById("how-to-play-modal");
+      this.objectiveBannerEl = document.getElementById("level-objective-banner");
+      this.objLevelBadgeEl = document.getElementById("obj-level-badge");
+      this.objStepPillEl = document.getElementById("obj-step-pill");
+      this.objTextEl = document.getElementById("obj-text");
+      this.completeOverlayEl = document.getElementById("level-complete-overlay");
+      this.completeKickerEl = document.getElementById("complete-kicker");
+      this.completeHeadingEl = document.getElementById("level-complete-heading");
+      this.completeSummaryEl = document.getElementById("complete-summary");
+      this.completeScoreEl = document.getElementById("complete-score");
+      this.completeLinesEl = document.getElementById("complete-lines");
+      this.completeBridgesEl = document.getElementById("complete-bridges");
+      this.nextLevelBtnEl = document.getElementById("btn-next-level");
+      this.nextLevelLabelEl = document.getElementById("next-level-label");
 
       // Initial foundation & stress-line state across all 5 levels
+      const initialBridgeCount = LEVELS[0].bridgeConfigs.length;
+      const initialLineCount = LEVELS[0].bridgeConfigs.reduce((sum, cfg) => sum + cfg.stressRatios.length, 0);
       this.state = {
         screen: "menu",
         controlMode: "filter", // "filter": A/D & Left/Right rotate filters; "walk": 4-way movement
         level: 1,
+        levelName: LEVELS[0].name,
         score: 0,
         progress: 0,
         angleDegrees: Math.round((LEVELS[0].initialAngle * 180) / Math.PI),
         isRotating: false,
         highlightedLines: 0,
-        totalLines: 9,
+        totalLines: initialLineCount,
         activatedBridges: 0,
-        totalBridges: BRIDGES.length,
+        totalBridges: initialBridgeCount,
         barrierPhaseId: BARRIER_PHASES[0].id,
         barrierPhaseLabel: BARRIER_PHASES[0].label,
         barrierPhaseRatio: 1,
         barrierPhaseShift: false,
         alignmentState: "idle",
+        levelCompleted: false,
+        hasMoved: false,
+        hasRotated: false,
         time: 0,
       };
 
@@ -1155,6 +1194,7 @@
         STONES,
         DECORATIVE_PLANTS
       );
+      this.gardenCollider.setTerraceLimit(LEVELS[0].terraceCount || TERRACES.length);
       this.player = new PlayerCharacter(222, 479, this.gardenCollider);
       this.keysDown = new Set();
       this.modeBtnEl = document.getElementById("btn-control-mode");
@@ -1197,8 +1237,12 @@
     }
 
     createBridgeStates(levelConfig) {
-      return BRIDGES.map((bridge, index) => {
-        const cfg = levelConfig.bridgeConfigs[index] || levelConfig.bridgeConfigs[0];
+      return levelConfig.bridgeConfigs.map((cfg, index) => {
+        const baseBridge = BRIDGES[cfg.bridgeIndex ?? index] || BRIDGES[0];
+        const bridge = {
+          ...baseBridge,
+          shape: cfg.shape || baseBridge.shape,
+        };
         const phaseSpec = getBarrierPhaseSpec(cfg.requiredPhase);
 
         return {
@@ -1398,8 +1442,13 @@
         if (b.activated) activatedCount += 1;
       }
 
-      const denom = total + this.bridgeStates.length * 2;
-      const progress = denom > 0 ? ((highlighted + activatedCount * 2) / denom) * 100 : 0;
+      const denom = total + this.bridgeStates.length * 2 + 1;
+      const goalDone = this.state.levelCompleted ? 1 : 0;
+      const progress = this.state.levelCompleted
+        ? 100
+        : denom > 0
+          ? ((highlighted + activatedCount * 2 + goalDone) / denom) * 100
+          : 0;
 
       let alignmentState = "idle";
       const inspectedUnactivated = this.bridgeStates.find((b) => b.isInspected && !b.activated);
@@ -1416,6 +1465,7 @@
         1 - this.barrierCycle.elapsed / (levelCfg.phaseDuration || 4)
       );
 
+      this.state.levelName = levelCfg.name;
       this.state.highlightedLines = highlighted;
       this.state.totalLines = total;
       this.state.activatedBridges = activatedCount;
@@ -1427,6 +1477,102 @@
       this.state.progress = progress;
       this.state.alignmentState = alignmentState;
       this.hud.render(this.state);
+      this.updateObjectiveUI(levelCfg);
+    }
+
+    getObjectiveInfo(levelCfg) {
+      const currentPhase = this.getCurrentBarrierPhase();
+      const nextBridge = this.bridgeStates.find((b) => !b.activated);
+
+      if (this.state.levelCompleted) {
+        return {
+          stepLabel: "Complete",
+          tone: "complete",
+          text: `${levelCfg.name} cleared! Advance to the next garden terrace.`,
+        };
+      }
+
+      if (!nextBridge) {
+        const goalLabel = (levelCfg.goal && levelCfg.goal.label) || "Sanctuary";
+        return {
+          stepLabel: levelCfg.id === 1 ? "Step 4 / 4" : "Final Step",
+          tone: "ready",
+          text:
+            levelCfg.id === 1
+              ? `Bridge unlocked! Walk across the glowing crystal bridge to the ${goalLabel} on Terrace 2.`
+              : `All bridges activated! Cross to the ${goalLabel} on Terrace 4 to complete Level ${levelCfg.id}.`,
+        };
+      }
+
+      const optAngle = String(nextBridge.optimalDeg).padStart(3, "0");
+      if (levelCfg.id === 1) {
+        if (!this.state.hasMoved && !nextBridge.isInspected) {
+          return {
+            stepLabel: "Step 1 / 4",
+            tone: "guide",
+            text: "Move toward the crystal bridge (Click terrace, W/S, or Tab + WASD) to bring it inside your polariscope.",
+          };
+        }
+        if (!nextBridge.allHighlighted) {
+          return {
+            stepLabel: "Step 2 / 4",
+            tone: "guide",
+            text: `Rotate the polariscope (A / D, ← / →, Wheel, or Drag Lens) toward ${optAngle}° to light up all ${nextBridge.stressLines.length} stress lines.`,
+          };
+        }
+        if (currentPhase.id !== nextBridge.requiredPhase) {
+          return {
+            stepLabel: "Step 3 / 4",
+            tone: "guide",
+            text: `Stress lines aligned! Watch the Barrier cycle (Red → Amber → Cyan) and wait for ${nextBridge.requiredPhaseLabel}.`,
+          };
+        }
+        return {
+          stepLabel: "Step 3 / 4",
+          tone: "ready",
+          text: `${nextBridge.requiredPhaseLabel} phase active! Press Space or Click / Tap the crystal bridge to unlock it.`,
+        };
+      }
+
+      const spanNum = nextBridge.index + 1;
+      if (!nextBridge.allHighlighted) {
+        return {
+          stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
+          tone: "guide",
+          text: `Inspect Span ${spanNum} and rotate filters toward ${optAngle}° to highlight all stress lines.`,
+        };
+      }
+      if (currentPhase.id !== nextBridge.requiredPhase) {
+        return {
+          stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
+          tone: "guide",
+          text: `Span ${spanNum} aligned — wait for the ${nextBridge.requiredPhaseLabel} barrier phase (currently ${currentPhase.label}).`,
+        };
+      }
+      return {
+        stepLabel: `Span ${spanNum} / ${this.bridgeStates.length}`,
+        tone: "ready",
+        text: `${nextBridge.requiredPhaseLabel} phase ready! Press Space or Tap Span ${spanNum} to unlock it.`,
+      };
+    }
+
+    updateObjectiveUI(levelCfg) {
+      if (!this.objectiveBannerEl) return;
+      const isPlaying = this.state.screen === "playing";
+      this.objectiveBannerEl.hidden = !isPlaying;
+      if (!isPlaying) return;
+
+      const info = this.getObjectiveInfo(levelCfg);
+      this.objectiveBannerEl.dataset.tone = info.tone;
+      if (this.objLevelBadgeEl) {
+        this.objLevelBadgeEl.textContent = `Level ${levelCfg.id} · ${levelCfg.name}`;
+      }
+      if (this.objStepPillEl) {
+        this.objStepPillEl.textContent = info.stepLabel;
+      }
+      if (this.objTextEl) {
+        this.objTextEl.textContent = info.text;
+      }
     }
 
     getNormalizedAngleDegrees() {
@@ -1483,6 +1629,7 @@
       const targetLevel = LEVELS.find((lvl) => lvl.id === levelNumber) || LEVELS[0];
       this.bridgeStates = this.createBridgeStates(targetLevel);
       this.gardenCollider.setBridgeStates(this.bridgeStates);
+      this.gardenCollider.setTerraceLimit(targetLevel.terraceCount || TERRACES.length);
       this.statusBanner = { text: "", tone: "info", timer: 0 };
       this.lockNoticeCooldown = 0;
       this.barrierCycle = {
@@ -1500,6 +1647,10 @@
 
       this.state.screen = "playing";
       this.state.level = targetLevel.id;
+      this.state.levelName = targetLevel.name;
+      this.state.levelCompleted = false;
+      this.state.hasMoved = false;
+      this.state.hasRotated = false;
       this.state.score = 0;
       this.state.progress = 0;
       this.polariscope.angle = targetLevel.initialAngle;
@@ -1526,19 +1677,79 @@
       this.keysDown.clear();
 
       this.closeHowToPlay();
+      if (this.completeOverlayEl) this.completeOverlayEl.hidden = true;
       if (this.menuEl) this.menuEl.hidden = true;
       if (this.shellEl) this.shellEl.classList.remove("is-menu-open");
+
+      if (targetLevel.id === 1) {
+        this.showStatusBanner(
+          "Level 1: Zen Garden — Align polariscope to 045° & unlock the bridge during Cyan phase!",
+          "info",
+          4.2
+        );
+      }
 
       this.updateModeUI();
       this.syncProgressAndHUD();
       this.resize();
     }
 
+    completeCurrentLevel(levelCfg) {
+      if (this.state.levelCompleted) return;
+      this.state.levelCompleted = true;
+      this.state.score += 250;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.targetPoint = null;
+      this.keysDown.clear();
+      this.polariscope.isDraggingRotation = false;
+
+      this.showStatusBanner(
+        `Level ${levelCfg.id}: ${levelCfg.name} Complete! (+250 Sanctuary Bonus)`,
+        "aligned",
+        4.0
+      );
+      this.syncProgressAndHUD();
+
+      const nextLevel = LEVELS.find((lvl) => lvl.id === levelCfg.id + 1);
+      if (this.completeKickerEl) {
+        this.completeKickerEl.textContent = `Level ${levelCfg.id} Complete`;
+      }
+      if (this.completeHeadingEl) {
+        this.completeHeadingEl.textContent = `${levelCfg.name} Cleared`;
+      }
+      if (this.completeSummaryEl) {
+        this.completeSummaryEl.textContent = nextLevel
+          ? `You illuminated all stress lines, passed the color-coded barrier, and reached the ${(levelCfg.goal && levelCfg.goal.label) || "Sanctuary"}. Ready for Level ${nextLevel.id}?`
+          : "You mastered every crystal bridge across all five bonsai terraces and reached the Moonlit Sanctuary!";
+      }
+      if (this.completeScoreEl) {
+        this.completeScoreEl.textContent = String(this.state.score).padStart(4, "0");
+      }
+      if (this.completeLinesEl) {
+        this.completeLinesEl.textContent = `${this.state.highlightedLines} / ${this.state.totalLines}`;
+      }
+      if (this.completeBridgesEl) {
+        this.completeBridgesEl.textContent = `${this.state.activatedBridges} / ${this.state.totalBridges}`;
+      }
+      if (this.nextLevelBtnEl && this.nextLevelLabelEl) {
+        this.nextLevelLabelEl.textContent = nextLevel
+          ? `Next: Level ${nextLevel.id} · ${nextLevel.name}`
+          : "Play Again (Level 1)";
+      }
+      if (this.completeOverlayEl) {
+        this.completeOverlayEl.hidden = false;
+      }
+    }
+
     openMenu() {
       this.state.screen = "menu";
+      this.state.levelCompleted = false;
       this.polariscope.isDraggingRotation = false;
       this.keysDown.clear();
       this.closeHowToPlay();
+      if (this.completeOverlayEl) this.completeOverlayEl.hidden = true;
+      if (this.objectiveBannerEl) this.objectiveBannerEl.hidden = true;
       if (this.menuEl) this.menuEl.hidden = false;
       if (this.shellEl) this.shellEl.classList.add("is-menu-open");
       this.resize();
@@ -1560,6 +1771,8 @@
       const backMenuBtn = document.getElementById("btn-back-menu");
       const closeModalBtn = document.getElementById("btn-close-modal");
       const confirmModalBtn = document.getElementById("btn-modal-confirm");
+      const replayLevelBtn = document.getElementById("btn-replay-level");
+      const completeMenuBtn = document.getElementById("btn-complete-menu");
 
       if (startBtn) startBtn.addEventListener("click", () => this.startLevel(1));
       if (howToBtn) howToBtn.addEventListener("click", () => this.openHowToPlay());
@@ -1567,6 +1780,14 @@
       if (backMenuBtn) backMenuBtn.addEventListener("click", () => this.openMenu());
       if (closeModalBtn) closeModalBtn.addEventListener("click", () => this.closeHowToPlay());
       if (confirmModalBtn) confirmModalBtn.addEventListener("click", () => this.closeHowToPlay());
+      if (this.nextLevelBtnEl) {
+        this.nextLevelBtnEl.addEventListener("click", () => {
+          const nextId = this.state.level < LEVELS.length ? this.state.level + 1 : 1;
+          this.startLevel(nextId);
+        });
+      }
+      if (replayLevelBtn) replayLevelBtn.addEventListener("click", () => this.startLevel(this.state.level));
+      if (completeMenuBtn) completeMenuBtn.addEventListener("click", () => this.openMenu());
 
       if (this.modalEl) {
         this.modalEl.addEventListener("click", (e) => {
@@ -1579,7 +1800,7 @@
           this.closeHowToPlay();
           return;
         }
-        if (this.state.screen === "playing") {
+        if (this.state.screen === "playing" && !this.state.levelCompleted) {
           const key = e.key.toLowerCase();
           if (key === "tab") {
             e.preventDefault();
@@ -1647,7 +1868,7 @@
       });
 
       this.canvas.addEventListener("pointerdown", (e) => {
-        if (this.state.screen !== "playing") return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
         const clickedBridge = this.findBridgeAtPoint(lx, ly);
 
@@ -1656,6 +1877,8 @@
           this.polariscope.isDraggingRotation = true;
           this.polariscope.dragMoved = false;
           this.polariscope.dragBridge = clickedBridge;
+          this.polariscope.dragStartLogical = { x: lx, y: ly };
+          this.polariscope.dragButton = e.button;
           this.polariscope.dragLastAngle = Math.atan2(ly - this.polariscope.y, lx - this.polariscope.x);
           this.polariscope.pointerActive = true;
           this.polariscope.targetX = this.polariscope.x;
@@ -1674,17 +1897,24 @@
         this.player.setTarget(lx, ly);
       });
 
-      const endRotationDrag = () => {
-        if (
-          this.polariscope.isDraggingRotation &&
-          !this.polariscope.dragMoved &&
-          this.polariscope.dragBridge &&
-          !this.polariscope.dragBridge.activated
-        ) {
-          this.tryActivateBridge(this.polariscope.dragBridge);
+      const endRotationDrag = (e) => {
+        if (this.polariscope.isDraggingRotation && !this.polariscope.dragMoved) {
+          if (this.polariscope.dragBridge && !this.polariscope.dragBridge.activated) {
+            this.tryActivateBridge(this.polariscope.dragBridge);
+          } else if (
+            this.polariscope.dragStartLogical &&
+            this.polariscope.dragButton !== 2 &&
+            (!e || e.button === 0 || e.button === undefined)
+          ) {
+            this.player.setTarget(
+              this.polariscope.dragStartLogical.x,
+              this.polariscope.dragStartLogical.y
+            );
+          }
         }
         this.polariscope.isDraggingRotation = false;
         this.polariscope.dragBridge = null;
+        this.polariscope.dragStartLogical = null;
       };
       window.addEventListener("pointerup", endRotationDrag);
       window.addEventListener("pointercancel", endRotationDrag);
@@ -1771,15 +2001,22 @@
 
       const prevPlayerX = this.player.x;
       const prevPlayerY = this.player.y;
-      const inputAxes = this.getPlayerInputAxes();
+      const isActivePlay = this.state.screen === "playing" && !this.state.levelCompleted;
+      const inputAxes = isActivePlay ? this.getPlayerInputAxes() : { x: 0, y: 0 };
       this.player.update(dt, inputAxes);
+
+      if (isActivePlay) {
+        if (!this.state.hasMoved && Math.hypot(this.player.x - 222, this.player.y - 479) > 10) {
+          this.state.hasMoved = true;
+        }
+      }
 
       if (this.lockNoticeCooldown > 0) {
         this.lockNoticeCooldown = Math.max(0, this.lockNoticeCooldown - dt);
       }
 
       // Detect if player is pushing against an inactive barrier/bridge and show clear failure feedback
-      if (this.state.screen === "playing" && this.lockNoticeCooldown <= 0) {
+      if (isActivePlay && this.lockNoticeCooldown <= 0) {
         const moved = Math.hypot(this.player.x - prevPlayerX, this.player.y - prevPlayerY);
         const tryingToMove = Math.hypot(inputAxes.x, inputAxes.y) > 0 || Boolean(this.player.targetPoint);
         if (tryingToMove && moved < 0.35) {
@@ -1818,7 +2055,7 @@
       // Cycle barrier phases (Red -> Amber -> Cyan) with smooth color interpolation & transition flash
       const levelCfg = this.getActiveLevelConfig();
       const phaseDuration = levelCfg.phaseDuration || 4;
-      if (this.state.screen === "playing") {
+      if (isActivePlay) {
         this.barrierCycle.elapsed += dt;
         if (this.barrierCycle.elapsed >= phaseDuration) {
           this.barrierCycle.elapsed -= phaseDuration;
@@ -1916,8 +2153,24 @@
       }
 
       // Evaluate hidden stress line highlighting, alignment feedback & bridge animations
-      if (this.state.screen === "playing") {
+      if (isActivePlay) {
+        if (!this.state.hasRotated && Math.abs(this.polariscope.angle - levelCfg.initialAngle) > 0.12) {
+          this.state.hasRotated = true;
+        }
         this.updateStressLines(dt);
+
+        // Detect crossing activated bridges to reach the level Sanctuary goal
+        const allActivated =
+          this.bridgeStates.length > 0 && this.bridgeStates.every((b) => b.activated);
+        if (allActivated && levelCfg.goal) {
+          const distToGoal = Math.hypot(
+            this.player.x - levelCfg.goal.x,
+            this.player.y - levelCfg.goal.y
+          );
+          if (distToGoal <= levelCfg.goal.radius + 8) {
+            this.completeCurrentLevel(levelCfg);
+          }
+        }
       }
 
       if (this.statusBanner.timer > 0) {
@@ -2078,6 +2331,15 @@
       // Stepped stone & moss terraces
       for (const terrace of TERRACES) {
         this.drawTerrace(ctx, terrace);
+      }
+
+      // Zen Garden dry-gravel ripples & Sanctuary goal marker
+      const activeLevel = this.getActiveLevelConfig();
+      if (activeLevel.id === 1) {
+        this.drawZenGardenDetails(ctx);
+      }
+      if (this.state.screen === "playing" && activeLevel.goal) {
+        this.drawSanctuaryGoal(ctx, activeLevel.goal);
       }
 
       // Small stone pathways winding across terraces & pond edge
@@ -3565,6 +3827,80 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(this.statusBanner.text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    drawZenGardenDetails(ctx) {
+      ctx.save();
+      // Subtle karesansui raked zen-sand ripples along Terrace 1 & 2 moss tops
+      ctx.strokeStyle = "rgba(222, 234, 212, 0.18)";
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(196, 472, 68 + i * 13, 6 + i * 2.2, 0, Math.PI * 0.08, Math.PI * 0.92);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.ellipse(455, 422, 46 + i * 11, 5 + i * 2, 0, Math.PI * 0.1, Math.PI * 0.9);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawSanctuaryGoal(ctx, goal) {
+      const allActivated =
+        this.bridgeStates.length > 0 && this.bridgeStates.every((b) => b.activated);
+      const t = this.state.time;
+      const pulse = 0.72 + Math.sin(t * 3.4) * 0.28;
+
+      ctx.save();
+      ctx.translate(goal.x, goal.y);
+
+      // Soft ground halo (brighter & pulsing once bridges are unlocked)
+      const auraR = allActivated ? 34 : 24;
+      const aura = ctx.createRadialGradient(0, 0, 3, 0, 0, auraR);
+      aura.addColorStop(
+        0,
+        allActivated ? `rgba(124, 246, 200, ${0.42 * pulse})` : "rgba(223, 176, 109, 0.18)"
+      );
+      aura.addColorStop(1, "rgba(124, 246, 200, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, auraR, auraR * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Engraved stone sanctuary ring
+      ctx.strokeStyle = allActivated ? "#9bfae0" : "rgba(223, 176, 109, 0.55)";
+      ctx.lineWidth = allActivated ? 2 : 1.3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 17, 7.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Miniature glowing Zen lotus beacon pillar
+      const floatY = -12 + Math.sin(t * 2.6) * 2.5;
+      ctx.fillStyle = allActivated ? "#74f5c4" : "rgba(232, 198, 134, 0.65)";
+      ctx.beginPath();
+      ctx.moveTo(0, floatY - 9);
+      ctx.lineTo(6.5, floatY);
+      ctx.lineTo(0, floatY + 7);
+      ctx.lineTo(-6.5, floatY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#f7f3e8";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Clear Sanctuary label when bridges are unlocked
+      if (allActivated && !this.state.levelCompleted) {
+        ctx.font = "700 10px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillStyle = "#dcffef";
+        ctx.fillText(goal.label, 0, floatY - 12);
+      }
+
       ctx.restore();
     }
 

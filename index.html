@@ -28,9 +28,10 @@
 
       <div class="hud-actions">
         <div class="hud-metrics" role="status" aria-live="polite">
-          <div class="hud-card">
+          <div class="hud-card hud-card-level">
             <span class="hud-label">Level</span>
             <strong id="hud-level" class="hud-value">01</strong>
+            <span id="hud-level-name" class="hud-level-name">Zen Garden</span>
           </div>
           <div class="hud-card">
             <span class="hud-label">Score</span>
@@ -82,6 +83,17 @@
     <!-- Single-Screen Canvas Stage + Main Menu Overlay -->
     <main class="canvas-stage">
       <canvas id="game-canvas" aria-label="Bonsai Polariscope miniature garden canvas"></canvas>
+
+      <!-- In-game Level Label & Objective Progress Banner -->
+      <aside id="level-objective-banner" class="objective-banner" aria-live="polite" hidden>
+        <div class="objective-head">
+          <span id="obj-level-badge" class="objective-badge">Level 1 · Zen Garden</span>
+          <span id="obj-step-pill" class="objective-step-pill">Step 1 / 4</span>
+        </div>
+        <p id="obj-text" class="objective-text">
+          Move near the crystal bridge and rotate your polariscope toward 045° to reveal hidden stress lines.
+        </p>
+      </aside>
 
       <!-- Main Menu Screen (over live miniature bonsai garden background) -->
       <section id="main-menu" class="main-menu" aria-label="Main Menu">
@@ -187,6 +199,49 @@
 
           <div class="modal-footer">
             <button id="btn-modal-confirm" class="btn-primary modal-action-btn" type="button">Return to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Overlay -->
+      <div id="level-complete-overlay" class="modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="level-complete-heading" hidden>
+        <div class="modal-card level-complete-card">
+          <div class="modal-header">
+            <div>
+              <span id="complete-kicker" class="modal-kicker">Level 1 Complete</span>
+              <h2 id="level-complete-heading" class="modal-title">Zen Garden Cleared</h2>
+            </div>
+            <span class="complete-emblem" aria-hidden="true">✦</span>
+          </div>
+
+          <p id="complete-summary" class="complete-summary">
+            You revealed the hidden stress lines, harmonized with the Cyan barrier, and crossed safely to the Zen
+            Sanctuary.
+          </p>
+
+          <div class="complete-stats">
+            <div class="complete-stat">
+              <span class="hud-label">Score</span>
+              <strong id="complete-score" class="hud-value">0400</strong>
+            </div>
+            <div class="complete-stat">
+              <span class="hud-label">Stress Lines</span>
+              <strong id="complete-lines" class="hud-value">3 / 3</strong>
+            </div>
+            <div class="complete-stat">
+              <span class="hud-label">Bridges</span>
+              <strong id="complete-bridges" class="hud-value">1 / 1</strong>
+            </div>
+          </div>
+
+          <div class="complete-actions">
+            <button id="btn-next-level" class="btn-primary" type="button">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span id="next-level-label">Next: Level 2</span>
+            </button>
+            <button id="btn-replay-level" class="btn-secondary" type="button">Replay</button>
+            <button id="btn-complete-menu" class="btn-secondary" type="button">Main Menu</button>
           </div>
         </div>
       </div>
