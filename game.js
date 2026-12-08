@@ -63,9 +63,17 @@
     bridgeMount: "#7a5e44",
 
     playerCloak: "#3f634f",
+    playerCloakLight: "#59896e",
+    playerTunic: "#e9e0cd",
     playerAccent: "#d99f5e",
-    playerHat: "#c7a36b",
-    playerHatShadow: "#8d6e43",
+    playerRibbon: "#cf685e",
+    playerSatchel: "#6b4730",
+    playerBoots: "#392920",
+    playerHat: "#d6b072",
+    playerHatShadow: "#967342",
+    playerSkin: "#f0d8be",
+    playerLens: "#6bc4a6",
+    playerOutline: "rgba(17, 30, 23, 0.78)",
 
     lensRim: "#d4a664",
     lensRimDark: "#7d5b2f",
@@ -298,6 +306,400 @@
     }
   }
 
+  /**
+   * Miniature Garden Explorer character with smooth 4-directional walking,
+   * idle breathing/blinking, swaying accessories, and soft ground shadow.
+   */
+  class PlayerCharacter {
+    constructor(x, y, bounds) {
+      this.x = x;
+      this.y = y;
+      this.vx = 0;
+      this.vy = 0;
+      this.speed = 115;
+      this.bounds = bounds;
+      this.facing = "right";
+      this.walkBlend = 0;
+      this.walkPhase = 0;
+      this.idleTime = 0;
+      this.targetPoint = null;
+    }
+
+    setTarget(x, y) {
+      this.targetPoint = {
+        x: Math.max(this.bounds.minX, Math.min(this.bounds.maxX, x)),
+        y: Math.max(this.bounds.minY, Math.min(this.bounds.maxY, y)),
+      };
+    }
+
+    update(dt, inputAxes) {
+      this.idleTime += dt;
+
+      let dirX = inputAxes.x;
+      let dirY = inputAxes.y;
+
+      // Keyboard input cancels tap-to-walk target
+      if (dirX !== 0 || dirY !== 0) {
+        this.targetPoint = null;
+      } else if (this.targetPoint) {
+        const dx = this.targetPoint.x - this.x;
+        const dy = this.targetPoint.y - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          dirX = dx / dist;
+          dirY = dy / dist;
+        } else {
+          this.targetPoint = null;
+        }
+      }
+
+      const mag = Math.hypot(dirX, dirY);
+      const normX = mag > 1 ? dirX / mag : dirX;
+      const normY = mag > 1 ? dirY / mag : dirY;
+
+      const targetVx = normX * this.speed;
+      const targetVy = normY * (this.speed * 0.58); // Isometric depth foreshortening
+
+      // Smooth acceleration & deceleration transitions
+      const accel = 1 - Math.exp(-dt * 11);
+      this.vx += (targetVx - this.vx) * accel;
+      this.vy += (targetVy - this.vy) * accel;
+
+      this.x = Math.max(this.bounds.minX, Math.min(this.bounds.maxX, this.x + this.vx * dt));
+      this.y = Math.max(this.bounds.minY, Math.min(this.bounds.maxY, this.y + this.vy * dt));
+
+      const currentSpeed = Math.hypot(this.vx, this.vy);
+      const isMoving = currentSpeed > 6;
+
+      // Update 4-way facing smoothly based on dominant velocity axis
+      if (isMoving) {
+        if (Math.abs(this.vx) >= Math.abs(this.vy) * 1.15) {
+          this.facing = this.vx >= 0 ? "right" : "left";
+        } else {
+          this.facing = this.vy >= 0 ? "down" : "up";
+        }
+      }
+
+      const blendTarget = isMoving ? Math.min(1, currentSpeed / this.speed) : 0;
+      this.walkBlend += (blendTarget - this.walkBlend) * (1 - Math.exp(-dt * 12));
+
+      if (this.walkBlend > 0.02) {
+        this.walkPhase += dt * (4.5 + (currentSpeed / this.speed) * 6.5);
+      }
+    }
+
+    draw(ctx) {
+      const stride = Math.sin(this.walkPhase) * this.walkBlend;
+      const stepBounce = Math.abs(Math.sin(this.walkPhase)) * 3.2 * this.walkBlend;
+      const idleBob = Math.sin(this.idleTime * 2.4) * 1.6 * (1 - this.walkBlend * 0.7);
+      const bodyY = -stepBounce + idleBob;
+      const bodyTilt =
+        this.facing === "right"
+          ? 0.06 * this.walkBlend
+          : this.facing === "left"
+            ? -0.06 * this.walkBlend
+            : Math.sin(this.walkPhase) * 0.03 * this.walkBlend;
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+
+      // Subtle soft ground shadow (scales slightly with bounce height)
+      const shadowScale = 1 - stepBounce * 0.035;
+      ctx.fillStyle = "rgba(8, 18, 12, 0.36)";
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 16 * shadowScale, 5.2 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle lantern rim glow around feet for figure-ground clarity
+      const lanternPulse = 0.22 + Math.sin(this.idleTime * 3.1) * 0.05;
+      const footGlow = ctx.createRadialGradient(0, -14, 4, 0, -14, 34);
+      footGlow.addColorStop(0, `rgba(244, 206, 134, ${lanternPulse})`);
+      footGlow.addColorStop(1, "rgba(244, 206, 134, 0)");
+      ctx.fillStyle = footGlow;
+      ctx.beginPath();
+      ctx.arc(0, -14, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(0, bodyY);
+      ctx.rotate(bodyTilt);
+
+      if (this.facing === "left" || this.facing === "right") {
+        this.drawSideView(ctx, this.facing === "right" ? 1 : -1, stride);
+      } else {
+        this.drawFrontBackView(ctx, this.facing === "up", stride);
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    drawFrontBackView(ctx, isBack, stride) {
+      const leftLegY = Math.max(0, stride) * -4.2;
+      const rightLegY = Math.max(0, -stride) * -4.2;
+
+      // Boots
+      ctx.fillStyle = PALETTE.playerBoots;
+      ctx.beginPath();
+      ctx.ellipse(-4.5, -1 + leftLegY, 3.6, 2.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(4.5, -1 + rightLegY, 3.6, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Back view shows backpack & scroll above/behind cloak; front shows arms & satchel strap
+      if (!isBack) {
+        this.drawArmAndLantern(ctx, 11.5, -18 + stride * 2.2, stride);
+      }
+
+      // Explorer haori cloak + inner tunic
+      ctx.fillStyle = PALETTE.playerCloak;
+      ctx.strokeStyle = PALETTE.playerOutline;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-12.5, -4);
+      ctx.quadraticCurveTo(-11, -24, 0, -29);
+      ctx.quadraticCurveTo(11, -24, 12.5, -4);
+      ctx.quadraticCurveTo(0, -1.5, -12.5, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Shoulder cape highlight
+      ctx.fillStyle = PALETTE.playerCloakLight;
+      ctx.beginPath();
+      ctx.ellipse(0, -22, 9.5, 4.5, 0, Math.PI, 0);
+      ctx.fill();
+
+      if (isBack) {
+        // Explorer backpack with rolled garden map scroll
+        this.drawBackpack(ctx, 0, -17);
+      } else {
+        // Inner cream tunic collar + diagonal satchel strap + brass belt compass
+        ctx.fillStyle = PALETTE.playerTunic;
+        ctx.beginPath();
+        ctx.moveTo(-3.5, -26);
+        ctx.lineTo(0, -19);
+        ctx.lineTo(3.5, -26);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = PALETTE.playerSatchel;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-7, -25);
+        ctx.lineTo(7.5, -12);
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.playerAccent;
+        ctx.fillRect(-9.5, -13, 19, 3.6);
+        ctx.fillStyle = PALETTE.lensRim;
+        ctx.beginPath();
+        ctx.arc(0, -11.2, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Free left arm swinging opposite to lantern arm
+        ctx.strokeStyle = PALETTE.playerCloak;
+        ctx.lineWidth = 3.8;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-9, -22);
+        ctx.lineTo(-12.5, -12 - stride * 2.5);
+        ctx.stroke();
+      }
+
+      // Head, hair/face & woven explorer kasa hat
+      this.drawHeadAndHat(ctx, isBack ? "up" : "down", stride);
+    }
+
+    drawSideView(ctx, dir, stride) {
+      ctx.save();
+      ctx.scale(dir, 1);
+
+      const frontFootX = stride * 6.5;
+      const backFootX = -stride * 6.5;
+      const frontLift = Math.max(0, stride) * -3.5;
+      const backLift = Math.max(0, -stride) * -3.5;
+
+      // Back leg & boot
+      ctx.fillStyle = "#261b15";
+      ctx.beginPath();
+      ctx.ellipse(backFootX, -1 + backLift, 4, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Backpack resting on explorer's back
+      this.drawBackpack(ctx, -9.5, -18);
+
+      // Front leg & boot
+      ctx.fillStyle = PALETTE.playerBoots;
+      ctx.beginPath();
+      ctx.ellipse(frontFootX, -1 + frontLift, 4.2, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flowing side cloak
+      ctx.fillStyle = PALETTE.playerCloak;
+      ctx.strokeStyle = PALETTE.playerOutline;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-10 - stride * 1.5, -4);
+      ctx.quadraticCurveTo(-9, -24, 1, -29);
+      ctx.quadraticCurveTo(10, -23, 9.5 + stride * 1.2, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cedar belt & pocket polariscope clip
+      ctx.fillStyle = PALETTE.playerAccent;
+      ctx.fillRect(-7.5, -13, 15.5, 3.5);
+      ctx.fillStyle = PALETTE.playerLens;
+      ctx.beginPath();
+      ctx.arc(4, -11.2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Forward arm carrying swaying botanist's lantern
+      this.drawArmAndLantern(ctx, 9 + stride * 1.8, -17.5, stride);
+
+      // Head & side-profile kasa hat
+      this.drawHeadAndHat(ctx, "side", stride);
+
+      ctx.restore();
+    }
+
+    drawBackpack(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Rolled botanical scroll on top of satchel
+      ctx.fillStyle = PALETTE.playerTunic;
+      ctx.strokeStyle = PALETTE.playerOutline;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-7.5, -9, 15, 4.5, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Stitched leather satchel body
+      ctx.fillStyle = PALETTE.playerSatchel;
+      ctx.beginPath();
+      ctx.roundRect(-6.5, -5, 13, 13, 3.5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Brass buckle
+      ctx.fillStyle = PALETTE.lensRim;
+      ctx.fillRect(-2, -1, 4, 3);
+      ctx.restore();
+    }
+
+    drawArmAndLantern(ctx, handX, handY, stride) {
+      ctx.save();
+      // Sleeve / arm
+      ctx.strokeStyle = PALETTE.playerCloakLight;
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(handX - 5, -22);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
+
+      // Tiny hanging amber lantern
+      const swing = Math.sin(this.idleTime * 2.8) * 0.14 - stride * 0.22;
+      ctx.translate(handX, handY);
+      ctx.rotate(swing);
+
+      ctx.strokeStyle = PALETTE.lensRimDark;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 4);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f6cb78";
+      ctx.strokeStyle = PALETTE.playerOutline;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-3, 4, 6, 7.5, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawHeadAndHat(ctx, view, stride) {
+      // Head
+      ctx.fillStyle = view === "up" ? "#3b2f2a" : PALETTE.playerSkin;
+      ctx.strokeStyle = PALETTE.playerOutline;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(0, -34, 6.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle hair tuft & expressive eyes (with natural blink)
+      if (view !== "up") {
+        const isBlinking = Math.sin(this.idleTime * 1.7) > 0.985;
+        ctx.fillStyle = "#2b2420";
+        if (view === "down") {
+          for (const ex of [-2.4, 2.4]) {
+            ctx.beginPath();
+            if (isBlinking) {
+              ctx.fillRect(ex - 1.2, -33.5, 2.4, 0.9);
+            } else {
+              ctx.arc(ex, -33.5, 1.15, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else {
+          // Side profile eye
+          ctx.beginPath();
+          if (isBlinking) {
+            ctx.fillRect(2.2, -33.5, 2.2, 0.9);
+          } else {
+            ctx.arc(3.3, -33.5, 1.15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Woven bamboo kasa hat with subtle idle/walk bob
+      const hatBob = stride * 0.45;
+      ctx.save();
+      ctx.translate(0, hatBob);
+
+      // Hat underside rim
+      ctx.fillStyle = PALETTE.playerHatShadow;
+      ctx.beginPath();
+      ctx.ellipse(0, -37.2, 18.5, 4.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Conical woven straw dome
+      ctx.fillStyle = PALETTE.playerHat;
+      ctx.strokeStyle = PALETTE.playerOutline;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-18.5, -37.2);
+      ctx.quadraticCurveTo(-7, -45, 0, -48.5);
+      ctx.quadraticCurveTo(7, -45, 18.5, -37.2);
+      ctx.quadraticCurveTo(0, -34.5, -18.5, -37.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Crimson-coral explorer ribbon band & tiny bonsai leaf sprig
+      ctx.strokeStyle = PALETTE.playerRibbon;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(-9.5, -40.8);
+      ctx.quadraticCurveTo(0, -39, 9.5, -40.8);
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.mossHighlight;
+      ctx.beginPath();
+      ctx.ellipse(7.5, -43.2, 4.2, 2, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
   /** Ambient drifting sakura petals, sunlit dust, and soft garden fireflies. */
   class AmbientParticles {
     constructor(count = 34) {
@@ -376,11 +778,15 @@
         time: 0,
       };
 
-      // Player placeholder positioned on Terrace 1
-      this.player = {
-        x: 222,
-        y: 470,
-      };
+      // Miniature garden explorer positioned on Terrace 1
+      const startTerrace = TERRACES[0];
+      this.player = new PlayerCharacter(222, 472, {
+        minX: startTerrace.x + 28,
+        maxX: startTerrace.x + startTerrace.width - 26,
+        minY: startTerrace.y - 6,
+        maxY: startTerrace.y + 18,
+      });
+      this.keysDown = new Set();
 
       // Basic polariscope visual element centered over the middle bridge
       this.polariscope = {
@@ -445,6 +851,12 @@
       this.state.progress = 0;
       this.polariscope.angle = targetLevel.initialAngle;
       this.polariscope.pointerActive = false;
+      this.player.x = 222;
+      this.player.y = 472;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.facing = "right";
+      this.player.targetPoint = null;
 
       this.closeHowToPlay();
       if (this.menuEl) this.menuEl.hidden = true;
@@ -494,22 +906,50 @@
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && this.modalEl && !this.modalEl.hidden) {
           this.closeHowToPlay();
+          return;
+        }
+        if (this.state.screen === "playing") {
+          this.keysDown.add(e.key.toLowerCase());
         }
       });
 
-      // Passive pointer preview so the polariscope visual responds gently to hover/touch
+      window.addEventListener("keyup", (e) => {
+        this.keysDown.delete(e.key.toLowerCase());
+      });
+
+      window.addEventListener("blur", () => {
+        this.keysDown.clear();
+      });
+
+      // Passive pointer preview for polariscope + tap-on-terrace smooth explorer walking
+      const toLogicalPoint = (clientX, clientY) => {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) - this.viewport.offsetX) / this.viewport.scale,
+          y: ((clientY - rect.top) - this.viewport.offsetY) / this.viewport.scale,
+        };
+      };
+
       const updatePointer = (clientX, clientY) => {
         if (this.state.screen !== "playing") return;
-        const rect = this.canvas.getBoundingClientRect();
-        const lx = ((clientX - rect.left) - this.viewport.offsetX) / this.viewport.scale;
-        const ly = ((clientY - rect.top) - this.viewport.offsetY) / this.viewport.scale;
+        const { x: lx, y: ly } = toLogicalPoint(clientX, clientY);
         this.polariscope.targetX = Math.max(90, Math.min(LOGICAL_WIDTH - 90, lx));
         this.polariscope.targetY = Math.max(90, Math.min(LOGICAL_HEIGHT - 90, ly));
         this.polariscope.pointerActive = true;
       };
 
       this.canvas.addEventListener("pointermove", (e) => updatePointer(e.clientX, e.clientY));
-      this.canvas.addEventListener("pointerdown", (e) => updatePointer(e.clientX, e.clientY));
+      this.canvas.addEventListener("pointerdown", (e) => {
+        if (this.state.screen !== "playing") return;
+        const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
+        updatePointer(e.clientX, e.clientY);
+
+        // Tapping directly on the starting terrace surface moves the explorer smoothly
+        const b = this.player.bounds;
+        if (lx >= b.minX - 18 && lx <= b.maxX + 18 && ly >= b.minY - 26 && ly <= b.maxY + 26) {
+          this.player.setTarget(lx, ly);
+        }
+      });
       this.canvas.addEventListener("pointerleave", () => {
         this.polariscope.pointerActive = false;
       });
@@ -546,9 +986,21 @@
       requestAnimationFrame((ts) => this.loop(ts));
     }
 
+    getPlayerInputAxes() {
+      if (this.state.screen !== "playing") {
+        return { x: 0, y: 0 };
+      }
+      const left = this.keysDown.has("a") || this.keysDown.has("arrowleft") ? 1 : 0;
+      const right = this.keysDown.has("d") || this.keysDown.has("arrowright") ? 1 : 0;
+      const up = this.keysDown.has("w") || this.keysDown.has("arrowup") ? 1 : 0;
+      const down = this.keysDown.has("s") || this.keysDown.has("arrowdown") ? 1 : 0;
+      return { x: right - left, y: down - up };
+    }
+
     update(dt) {
       this.state.time += dt;
       this.particles.update(dt);
+      this.player.update(dt, this.getPlayerInputAxes());
 
       // Gentle polariscope ring rotation and smooth visual drift
       this.polariscope.angle = (this.polariscope.angle + dt * 0.45) % (Math.PI * 2);
@@ -614,8 +1066,8 @@
         this.drawBonsaiTree(ctx, tree);
       }
 
-      // Player placeholder & drifting petals / fireflies
-      this.drawPlayerPlaceholder(ctx, this.player.x, this.player.y);
+      // Miniature garden explorer & drifting petals / fireflies
+      this.player.draw(ctx);
       this.particles.draw(ctx);
 
       // Basic polariscope optical lens visual revealing hidden bridge stress lines
@@ -1339,52 +1791,6 @@
         ctx.quadraticCurveTo(rx - 6 + sway * 0.4, 720 - h * 0.55, rx - 12 + sway, 720 - h);
         ctx.stroke();
       }
-
-      ctx.restore();
-    }
-
-    drawPlayerPlaceholder(ctx, x, y) {
-      const bob = Math.sin(this.state.time * 2.2) * 2.2;
-      ctx.save();
-      ctx.translate(x, y + bob);
-
-      // Ground shadow
-      ctx.fillStyle = "rgba(10, 20, 14, 0.35)";
-      ctx.beginPath();
-      ctx.ellipse(0, 2 - bob, 14, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cloak silhouette
-      ctx.fillStyle = PALETTE.playerCloak;
-      ctx.beginPath();
-      ctx.moveTo(-11, 0);
-      ctx.quadraticCurveTo(-9, -24, 0, -30);
-      ctx.quadraticCurveTo(9, -24, 11, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      // Warm sash / lantern accent
-      ctx.fillStyle = PALETTE.playerAccent;
-      ctx.fillRect(-7, -14, 14, 4);
-
-      // Head & woven kasa hat
-      ctx.fillStyle = "#e8dcc8";
-      ctx.beginPath();
-      ctx.arc(0, -34, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = PALETTE.playerHatShadow;
-      ctx.beginPath();
-      ctx.ellipse(0, -37, 17, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = PALETTE.playerHat;
-      ctx.beginPath();
-      ctx.moveTo(-17, -37);
-      ctx.lineTo(0, -47);
-      ctx.lineTo(17, -37);
-      ctx.closePath();
-      ctx.fill();
 
       ctx.restore();
     }
