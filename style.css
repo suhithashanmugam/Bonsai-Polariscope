@@ -335,6 +335,7 @@ body {
 }
 
 .hud-card-angle,
+.hud-card-lives,
 .hud-card-stress,
 .hud-card-bridges,
 .hud-card-nodes,
@@ -1348,6 +1349,78 @@ body {
   flex: 1 1 auto;
 }
 
+/* Game Over Modal */
+.game-over-card {
+  width: min(490px, 100%);
+  border-color: rgba(242, 114, 106, 0.58);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 36px rgba(235, 92, 92, 0.16);
+}
+
+.gameover-kicker {
+  color: #ff9c94;
+}
+
+.gameover-emblem {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #261213;
+  background: linear-gradient(135deg, #f39990, #dfb06d);
+  box-shadow: 0 0 18px rgba(243, 153, 144, 0.38);
+  flex-shrink: 0;
+}
+
+.gameover-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gameover-stat-highlight {
+  border-color: rgba(242, 114, 106, 0.48);
+  background: linear-gradient(165deg, rgba(64, 28, 30, 0.72), rgba(22, 28, 25, 0.86));
+}
+
+.gameover-stat-highlight .hud-value {
+  color: #ffd0ca;
+}
+
+.gameover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.gameover-actions .btn-primary,
+.gameover-actions .btn-secondary {
+  flex: 1 1 auto;
+}
+
+/* Vitality / Hearts HUD Card */
+.hud-card-lives {
+  min-width: 82px;
+}
+
+.hud-card-lives .hud-value {
+  letter-spacing: 0.06em;
+  color: #f49b95;
+  font-size: clamp(0.84rem, 1.25vw, 0.98rem);
+}
+
+.hud-card-lives.is-low {
+  border-color: rgba(255, 92, 92, 0.85);
+  box-shadow: 0 0 14px rgba(255, 84, 84, 0.34);
+}
+
+.hud-card-lives.is-low .hud-value {
+  color: #ffb8b3;
+}
+
 /* Level Complete Modal */
 .level-complete-card {
   width: min(510px, 100%);
@@ -1685,6 +1758,14 @@ body {
   }
 
   .restart-actions {
+    flex-direction: column;
+  }
+
+  .gameover-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .gameover-actions {
     flex-direction: column;
   }
 

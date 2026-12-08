@@ -483,6 +483,8 @@
       this.levelEl = document.getElementById("hud-level");
       this.levelNameEl = document.getElementById("hud-level-name");
       this.scoreEl = document.getElementById("hud-score");
+      this.livesEl = document.getElementById("hud-lives");
+      this.livesCardEl = document.getElementById("hud-lives-card");
       this.angleEl = document.getElementById("hud-angle");
       this.angleCardEl = document.getElementById("hud-angle-card");
       this.stressEl = document.getElementById("hud-stress");
@@ -504,6 +506,8 @@
       level,
       levelName = "",
       score,
+      attempts = 4,
+      maxAttempts = 4,
       progress,
       angleDegrees = 0,
       isRotating = false,
@@ -525,6 +529,14 @@
         this.levelNameEl.textContent = levelName;
       }
       this.scoreEl.textContent = String(score).padStart(4, "0");
+      if (this.livesEl) {
+        const clampedAttempts = Math.max(0, Math.min(maxAttempts, attempts));
+        this.livesEl.textContent =
+          "♥".repeat(clampedAttempts) + "♡".repeat(Math.max(0, maxAttempts - clampedAttempts));
+      }
+      if (this.livesCardEl) {
+        this.livesCardEl.classList.toggle("is-low", attempts <= 1);
+      }
       if (this.angleEl) {
         this.angleEl.textContent = `${String(angleDegrees).padStart(3, "0")}°`;
       }
@@ -1535,6 +1547,22 @@
         });
       });
     }
+
+    playGameOver() {
+      if (!this.canTrigger("gameOver", 500)) return;
+      const notes = [440.0, 392.0, 329.63, 261.63];
+      notes.forEach((freq, i) => {
+        this.scheduleTone({
+          freq,
+          type: "triangle",
+          gain: 0.085,
+          attack: 0.02,
+          decay: i === notes.length - 1 ? 0.6 : 0.3,
+          delay: i * 0.12,
+          filterFreq: 1400,
+        });
+      });
+    }
   }
 
   /** Main Bonsai Polariscope foundation renderer & menu controller. */
@@ -1583,6 +1611,11 @@
       this.restartOverlayEl = document.getElementById("restart-confirm-overlay");
       this.restartLevelKickerEl = document.getElementById("restart-level-kicker");
       this.restartConfirmMessageEl = document.getElementById("restart-confirm-message");
+      this.gameOverOverlayEl = document.getElementById("game-over-overlay");
+      this.gameOverSummaryEl = document.getElementById("gameover-summary");
+      this.gameOverScoreEl = document.getElementById("gameover-score");
+      this.gameOverLevelEl = document.getElementById("gameover-level");
+      this.gameOverProgressEl = document.getElementById("gameover-progress");
 
       // Initial foundation & stress-line state across all 5 levels
       const initialBridgeCount = LEVELS[0].bridgeConfigs.length;
@@ -1593,6 +1626,8 @@
         level: 1,
         levelName: LEVELS[0].name,
         score: 0,
+        attempts: 4,
+        maxAttempts: 4,
         progress: 0,
         angleDegrees: Math.round((LEVELS[0].initialAngle * 180) / Math.PI),
         isRotating: false,
@@ -1609,6 +1644,8 @@
         alignmentState: "idle",
         levelCompleted: false,
         completionShown: false,
+        gameOver: false,
+        gameOverShown: false,
         paused: false,
         restartPromptOpen: false,
         restartFromPause: false,
@@ -2243,7 +2280,7 @@
     }
 
     advanceTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen) return;
+      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen || this.state.gameOver) return;
       if (this.state.tutorialStep + 1 < LEVEL1_TUTORIAL_STEPS.length) {
         this.state.tutorialStep += 1;
       } else {
@@ -2253,7 +2290,7 @@
     }
 
     skipTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen) return;
+      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen || this.state.gameOver) return;
       this.state.tutorialCompleted = true;
       this.syncProgressAndHUD();
     }
@@ -2332,7 +2369,7 @@
     }
 
     toggleControlMode() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen || this.state.gameOver) return;
       this.state.controlMode = this.state.controlMode === "filter" ? "walk" : "filter";
       this.keysDown.clear();
       this.updateModeUI();
@@ -2340,26 +2377,35 @@
     }
 
     updatePauseUI() {
+      const canUseInGameControls =
+        this.state.screen === "playing" && !this.state.levelCompleted && !this.state.gameOver;
       if (this.pauseBtnEl) {
-        const showBtn = this.state.screen === "playing" && !this.state.levelCompleted;
-        this.pauseBtnEl.hidden = !showBtn;
+        this.pauseBtnEl.hidden = !canUseInGameControls;
         this.pauseBtnEl.classList.toggle("is-paused", Boolean(this.state.paused));
         this.pauseBtnEl.setAttribute("aria-pressed", String(Boolean(this.state.paused)));
       }
       if (this.restartBtnEl) {
-        const showRestart = this.state.screen === "playing" && !this.state.levelCompleted;
-        this.restartBtnEl.hidden = !showRestart;
+        this.restartBtnEl.hidden = !canUseInGameControls;
       }
       if (this.pauseOverlayEl) {
-        this.pauseOverlayEl.hidden = !this.state.paused || this.state.restartPromptOpen;
+        this.pauseOverlayEl.hidden =
+          !this.state.paused || this.state.restartPromptOpen || this.state.gameOver;
       }
       if (this.restartOverlayEl) {
-        this.restartOverlayEl.hidden = !this.state.restartPromptOpen;
+        this.restartOverlayEl.hidden = !this.state.restartPromptOpen || this.state.gameOver;
+      }
+      if (this.gameOverOverlayEl) {
+        this.gameOverOverlayEl.hidden = !this.state.gameOver;
       }
     }
 
     requestRestart(fromPause = false) {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.restartPromptOpen) {
+      if (
+        this.state.screen !== "playing" ||
+        this.state.levelCompleted ||
+        this.state.gameOver ||
+        this.state.restartPromptOpen
+      ) {
         return;
       }
       this.state.restartFromPause = Boolean(fromPause || this.state.paused);
@@ -2405,7 +2451,7 @@
     }
 
     pauseGame() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused) return;
       this.state.paused = true;
       this.keysDown.clear();
       this.polariscope.isDraggingRotation = false;
@@ -2532,6 +2578,8 @@
       this.state.levelName = targetLevel.name;
       this.state.levelCompleted = false;
       this.state.completionShown = false;
+      this.state.gameOver = false;
+      this.state.gameOverShown = false;
       this.state.paused = false;
       this.state.restartPromptOpen = false;
       this.state.restartFromPause = false;
@@ -2541,6 +2589,7 @@
       this.state.hasMoved = false;
       this.state.hasRotated = false;
       this.state.score = 0;
+      this.state.attempts = this.state.maxAttempts;
       this.state.progress = 0;
       this.polariscope.angle = targetLevel.initialAngle;
       this.polariscope.targetAngle = targetLevel.initialAngle;
@@ -2598,7 +2647,13 @@
     }
 
     hasReachedLevelGoal(levelCfg) {
-      if (!levelCfg || !levelCfg.goal || this.state.levelCompleted || this.state.completionShown) {
+      if (
+        !levelCfg ||
+        !levelCfg.goal ||
+        this.state.levelCompleted ||
+        this.state.completionShown ||
+        this.state.gameOver
+      ) {
         return false;
       }
       const allNodesActivated = this.nodeStates.every((n) => n.activated);
@@ -2614,7 +2669,7 @@
     }
 
     completeCurrentLevel(levelCfg) {
-      if (this.state.levelCompleted || this.state.completionShown) return;
+      if (this.state.levelCompleted || this.state.completionShown || this.state.gameOver) return;
       if (this.completeOverlayEl && !this.completeOverlayEl.hidden) return;
 
       this.state.levelCompleted = true;
@@ -2695,10 +2750,59 @@
       }
     }
 
+    triggerGameOver(levelCfg) {
+      if (this.state.gameOver || this.state.gameOverShown || this.state.levelCompleted) return;
+      if (this.gameOverOverlayEl && !this.gameOverOverlayEl.hidden) return;
+
+      this.state.gameOver = true;
+      this.state.gameOverShown = true;
+      this.state.paused = false;
+      this.state.restartPromptOpen = false;
+      this.state.restartFromPause = false;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.walkBlend = 0;
+      this.player.targetPoint = null;
+      this.player.lastHitObstacle = null;
+      this.player.lastBlockedWalkable = false;
+      this.keysDown.clear();
+      this.polariscope.isDraggingRotation = false;
+      this.polariscope.dragNode = null;
+      this.polariscope.dragBridge = null;
+      this.polariscope.dragStartLogical = null;
+      this.polariscope.holdDuration = 0;
+      this.polariscope.targetAngle = this.polariscope.angle;
+
+      this.audio.playGameOver();
+      this.showStatusBanner(
+        `Game Over on Level ${levelCfg.id}: ${levelCfg.name} — Vitality depleted.`,
+        "misaligned",
+        4.0
+      );
+      this.syncProgressAndHUD();
+      this.updatePauseUI();
+
+      if (this.gameOverScoreEl) {
+        this.gameOverScoreEl.textContent = String(this.state.score).padStart(4, "0");
+      }
+      if (this.gameOverLevelEl) {
+        this.gameOverLevelEl.textContent = `${String(levelCfg.id).padStart(2, "0")} · ${levelCfg.name}`;
+      }
+      if (this.gameOverProgressEl) {
+        this.gameOverProgressEl.textContent = `${Math.round(this.state.progress)}%`;
+      }
+      if (this.gameOverSummaryEl) {
+        this.gameOverSummaryEl.textContent =
+          `Out of vitality on Level ${levelCfg.id} (${levelCfg.name}). Watch the moving branch-knot patrol tracks and try the terrace again!`;
+      }
+    }
+
     openMenu() {
       this.state.screen = "menu";
       this.state.levelCompleted = false;
       this.state.completionShown = false;
+      this.state.gameOver = false;
+      this.state.gameOverShown = false;
       this.state.paused = false;
       this.state.restartPromptOpen = false;
       this.state.restartFromPause = false;
@@ -2738,6 +2842,8 @@
       const pauseMenuBtn = document.getElementById("btn-pause-menu");
       const confirmRestartBtn = document.getElementById("btn-confirm-restart");
       const cancelRestartBtn = document.getElementById("btn-cancel-restart");
+      const gameOverRetryBtn = document.getElementById("btn-gameover-retry");
+      const gameOverMenuBtn = document.getElementById("btn-gameover-menu");
 
       if (startBtn) startBtn.addEventListener("click", () => { this.audio.unlock(); this.startLevel(1); });
       if (howToBtn) howToBtn.addEventListener("click", () => { this.audio.unlock(); this.openHowToPlay(); });
@@ -2802,6 +2908,18 @@
       }
       if (replayLevelBtn) replayLevelBtn.addEventListener("click", () => this.startLevel(this.state.level));
       if (completeMenuBtn) completeMenuBtn.addEventListener("click", () => this.openMenu());
+      if (gameOverRetryBtn) {
+        gameOverRetryBtn.addEventListener("click", () => {
+          this.restartCurrentLevel();
+          if (gameOverRetryBtn.blur) gameOverRetryBtn.blur();
+        });
+      }
+      if (gameOverMenuBtn) {
+        gameOverMenuBtn.addEventListener("click", () => {
+          this.openMenu();
+          if (gameOverMenuBtn.blur) gameOverMenuBtn.blur();
+        });
+      }
       if (this.tutorialNextBtnEl) {
         this.tutorialNextBtnEl.addEventListener("click", () => {
           this.advanceTutorial();
@@ -2829,7 +2947,7 @@
         }
         if (this.state.screen === "playing") {
           const key = e.key.toLowerCase();
-          if (this.state.levelCompleted) {
+          if (this.state.levelCompleted || this.state.gameOver) {
             if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
               e.preventDefault();
             }
@@ -2912,7 +3030,7 @@
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
-        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
 
         for (const node of this.nodeStates) {
@@ -2947,7 +3065,7 @@
 
       this.canvas.addEventListener("pointerdown", (e) => {
         this.audio.unlock();
-        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
         const clickedNode = this.findNodeAtPoint(lx, ly);
         const clickedBridge = this.findBridgeAtPoint(lx, ly);
@@ -2991,7 +3109,7 @@
       });
 
       const endRotationDrag = (e) => {
-        if (this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) {
+        if (this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) {
           this.polariscope.isDraggingRotation = false;
           this.polariscope.dragNode = null;
           this.polariscope.dragBridge = null;
@@ -3029,7 +3147,7 @@
       this.canvas.addEventListener(
         "wheel",
         (e) => {
-          if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
+          if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return;
           e.preventDefault();
           const rotTarget = this.getActiveRotationTarget(true);
           if (rotTarget.kind === "node") {
@@ -3081,7 +3199,7 @@
     }
 
     getFilterRotationInput() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return 0;
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return 0;
 
       // Q / E always rotate filters; A / D & Left / Right rotate in "filter" mode (default)
       let ccw = this.keysDown.has("q");
@@ -3096,7 +3214,7 @@
     }
 
     getPlayerInputAxes() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) {
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) {
         return { x: 0, y: 0 };
       }
       // Prevent rotation keys (A/D & Left/Right) from moving player while in Filter mode
@@ -3109,7 +3227,10 @@
     }
 
     update(dt) {
-      if (this.state.screen === "playing" && (this.state.paused || this.state.restartPromptOpen)) {
+      if (
+        this.state.screen === "playing" &&
+        (this.state.paused || this.state.restartPromptOpen || this.state.gameOver)
+      ) {
         return;
       }
       this.state.time += dt;
@@ -3117,7 +3238,7 @@
 
       const prevPlayerX = this.player.x;
       const prevPlayerY = this.player.y;
-      const isActivePlay = this.state.screen === "playing" && !this.state.levelCompleted;
+      const isActivePlay = this.state.screen === "playing" && !this.state.levelCompleted && !this.state.gameOver;
       if (isActivePlay) {
         this.levelElapsed += dt;
       }
@@ -3485,9 +3606,16 @@
           this.player.vy = 0;
           this.player.targetPoint = null;
           this.state.score = Math.max(0, this.state.score - 35);
+          this.state.attempts = Math.max(0, this.state.attempts - 1);
           this.audio.playHazardWarning();
+
+          if (this.state.attempts <= 0) {
+            this.triggerGameOver(this.getActiveLevelConfig());
+            return;
+          }
+
           this.showStatusBanner(
-            `${h.label} Encountered! Pushed to safe footing (-35 Score)`,
+            `${h.label} Hit! -1 Vitality (${this.state.attempts}/${this.state.maxAttempts} left, -35 Score)`,
             "misaligned",
             2.6
           );

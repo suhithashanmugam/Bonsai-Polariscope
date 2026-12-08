@@ -37,6 +37,10 @@
               <span class="hud-label">Score</span>
               <strong id="hud-score" class="hud-value">0000</strong>
             </div>
+            <div id="hud-lives-card" class="hud-card hud-card-lives">
+              <span class="hud-label">Vitality</span>
+              <strong id="hud-lives" class="hud-value">♥♥♥♥</strong>
+            </div>
             <div id="hud-angle-card" class="hud-card hud-card-angle">
               <span class="hud-label">Filter</span>
               <strong id="hud-angle" class="hud-value">024°</strong>
@@ -363,6 +367,48 @@
             </button>
             <button id="btn-replay-level" class="btn-secondary" type="button">Replay</button>
             <button id="btn-complete-menu" class="btn-secondary" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="game-over-overlay" class="modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="game-over-heading" hidden>
+        <div class="modal-card game-over-card">
+          <div class="modal-header">
+            <div>
+              <span id="gameover-kicker" class="modal-kicker gameover-kicker">Garden Vitality Depleted</span>
+              <h2 id="game-over-heading" class="modal-title">Game Over</h2>
+            </div>
+            <span class="gameover-emblem" aria-hidden="true">✿</span>
+          </div>
+
+          <p id="gameover-summary" class="pause-summary">
+            Overgrowing branch-knot hazards overwhelmed your explorer. Steady your footing, watch their patrol paths,
+            and try this terrace again!
+          </p>
+
+          <div class="gameover-stats">
+            <div class="complete-stat gameover-stat-highlight">
+              <span class="hud-label">Final Score</span>
+              <strong id="gameover-score" class="hud-value">0000</strong>
+            </div>
+            <div class="complete-stat">
+              <span class="hud-label">Level Reached</span>
+              <strong id="gameover-level" class="hud-value">02 · Colorful Canopy</strong>
+            </div>
+            <div class="complete-stat">
+              <span class="hud-label">Progress</span>
+              <strong id="gameover-progress" class="hud-value">0%</strong>
+            </div>
+          </div>
+
+          <div class="gameover-actions">
+            <button id="btn-gameover-retry" class="btn-primary" type="button">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span>Try Again</span>
+            </button>
+            <button id="btn-gameover-menu" class="btn-secondary" type="button">Main Menu</button>
           </div>
         </div>
       </div>
