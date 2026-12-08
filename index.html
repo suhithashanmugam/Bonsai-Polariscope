@@ -96,6 +96,10 @@
             aria-label="Pause or resume game (P or Escape)" hidden>
             Pause
           </button>
+          <button id="btn-restart-game" class="hud-restart-btn" type="button" aria-label="Restart current level (R)"
+            hidden>
+            Restart
+          </button>
           <button id="btn-back-menu" class="hud-menu-btn" type="button" aria-label="Return to main menu">
             Menu
           </button>
@@ -278,6 +282,33 @@
             </button>
             <button id="btn-pause-restart" class="btn-secondary" type="button">Restart Level</button>
             <button id="btn-pause-menu" class="btn-secondary" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Restart Confirmation Overlay -->
+      <div id="restart-confirm-overlay" class="modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="restart-confirm-heading" hidden>
+        <div class="modal-card restart-confirm-card">
+          <div class="modal-header">
+            <div>
+              <span id="restart-level-kicker" class="modal-kicker">Level 01 · Zen Garden</span>
+              <h2 id="restart-confirm-heading" class="modal-title">Restart This Level?</h2>
+            </div>
+            <span class="restart-emblem" aria-hidden="true">↺</span>
+          </div>
+
+          <p id="restart-confirm-message" class="pause-summary">
+            Restarting will reset player position, score, polariscope nodes, bridges, barrier phase, and moving hazards
+            back to the start of this level.
+          </p>
+
+          <div class="restart-actions">
+            <button id="btn-confirm-restart" class="btn-primary" type="button">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span>Confirm Restart</span>
+            </button>
+            <button id="btn-cancel-restart" class="btn-secondary" type="button">Cancel</button>
           </div>
         </div>
       </div>

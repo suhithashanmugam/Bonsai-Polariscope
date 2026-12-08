@@ -1580,6 +1580,9 @@
       this.pauseScoreEl = document.getElementById("pause-score");
       this.pauseProgressEl = document.getElementById("pause-progress");
       this.pauseBridgesEl = document.getElementById("pause-bridges");
+      this.restartOverlayEl = document.getElementById("restart-confirm-overlay");
+      this.restartLevelKickerEl = document.getElementById("restart-level-kicker");
+      this.restartConfirmMessageEl = document.getElementById("restart-confirm-message");
 
       // Initial foundation & stress-line state across all 5 levels
       const initialBridgeCount = LEVELS[0].bridgeConfigs.length;
@@ -1607,6 +1610,8 @@
         levelCompleted: false,
         completionShown: false,
         paused: false,
+        restartPromptOpen: false,
+        restartFromPause: false,
         tutorialStep: 0,
         tutorialCompleted: false,
         hasMoved: false,
@@ -1626,6 +1631,8 @@
         cyanEnterFlash: 0,
         displayRgb: [...BARRIER_PHASES[0].rgb],
       };
+
+      this.levelElapsed = 0;
 
       this.bridgeStates = this.createBridgeStates(LEVELS[0]);
       this.nodeStates = this.createNodeStates(LEVELS[0]);
@@ -1651,6 +1658,7 @@
       this.modeBtnEl = document.getElementById("btn-control-mode");
       this.soundBtnEl = document.getElementById("btn-sound-toggle");
       this.pauseBtnEl = document.getElementById("btn-pause-game");
+      this.restartBtnEl = document.getElementById("btn-restart-game");
 
       // Canopy-pruning dual-filter polariscope visual & smooth rotation state
       this.polariscope = {
@@ -2235,7 +2243,7 @@
     }
 
     advanceTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused) return;
+      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen) return;
       if (this.state.tutorialStep + 1 < LEVEL1_TUTORIAL_STEPS.length) {
         this.state.tutorialStep += 1;
       } else {
@@ -2245,7 +2253,7 @@
     }
 
     skipTutorial() {
-      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused) return;
+      if (this.state.level !== 1 || this.state.tutorialCompleted || this.state.paused || this.state.restartPromptOpen) return;
       this.state.tutorialCompleted = true;
       this.syncProgressAndHUD();
     }
@@ -2324,7 +2332,7 @@
     }
 
     toggleControlMode() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
       this.state.controlMode = this.state.controlMode === "filter" ? "walk" : "filter";
       this.keysDown.clear();
       this.updateModeUI();
@@ -2338,9 +2346,62 @@
         this.pauseBtnEl.classList.toggle("is-paused", Boolean(this.state.paused));
         this.pauseBtnEl.setAttribute("aria-pressed", String(Boolean(this.state.paused)));
       }
-      if (this.pauseOverlayEl) {
-        this.pauseOverlayEl.hidden = !this.state.paused;
+      if (this.restartBtnEl) {
+        const showRestart = this.state.screen === "playing" && !this.state.levelCompleted;
+        this.restartBtnEl.hidden = !showRestart;
       }
+      if (this.pauseOverlayEl) {
+        this.pauseOverlayEl.hidden = !this.state.paused || this.state.restartPromptOpen;
+      }
+      if (this.restartOverlayEl) {
+        this.restartOverlayEl.hidden = !this.state.restartPromptOpen;
+      }
+    }
+
+    requestRestart(fromPause = false) {
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.restartPromptOpen) {
+        return;
+      }
+      this.state.restartFromPause = Boolean(fromPause || this.state.paused);
+      this.state.restartPromptOpen = true;
+      this.keysDown.clear();
+      this.polariscope.isDraggingRotation = false;
+      this.polariscope.dragNode = null;
+      this.polariscope.dragBridge = null;
+      this.polariscope.dragStartLogical = null;
+
+      const levelCfg = this.getActiveLevelConfig();
+      if (this.restartLevelKickerEl) {
+        this.restartLevelKickerEl.textContent = `Level ${String(levelCfg.id).padStart(2, "0")} · ${levelCfg.name}`;
+      }
+      if (this.restartConfirmMessageEl) {
+        this.restartConfirmMessageEl.textContent =
+          `Restart Level ${levelCfg.id} (${levelCfg.name})? Your current score, player position, nodes, bridges, and hazards will reset to the beginning of this level.`;
+      }
+
+      this.audio.setPaused(true);
+      this.updatePauseUI();
+    }
+
+    cancelRestart() {
+      if (!this.state.restartPromptOpen) return;
+      const returnPaused = Boolean(this.state.restartFromPause);
+      this.state.restartPromptOpen = false;
+      this.state.restartFromPause = false;
+      this.keysDown.clear();
+      this.state.paused = returnPaused;
+      this.audio.setPaused(returnPaused);
+      this.updatePauseUI();
+    }
+
+    restartCurrentLevel() {
+      const activeCfg = this.getActiveLevelConfig();
+      this.startLevel(activeCfg.id);
+    }
+
+    confirmRestart() {
+      if (!this.state.restartPromptOpen) return;
+      this.restartCurrentLevel();
     }
 
     pauseGame() {
@@ -2464,12 +2525,16 @@
         displayRgb: [...BARRIER_PHASES[0].rgb],
       };
 
+      this.levelElapsed = 0;
+
       this.state.screen = "playing";
       this.state.level = targetLevel.id;
       this.state.levelName = targetLevel.name;
       this.state.levelCompleted = false;
       this.state.completionShown = false;
       this.state.paused = false;
+      this.state.restartPromptOpen = false;
+      this.state.restartFromPause = false;
       this.audio.setPaused(false);
       this.state.tutorialStep = 0;
       this.state.tutorialCompleted = targetLevel.id !== 1;
@@ -2484,6 +2549,8 @@
       this.polariscope.dragMoved = false;
       this.polariscope.dragBridge = null;
       this.polariscope.dragNode = null;
+      this.polariscope.dragStartLogical = null;
+      this.polariscope.dragButton = 0;
       this.polariscope.rotationFeedback = 0;
       this.polariscope.pointerActive = false;
       this.state.angleDegrees = this.getNormalizedAngleDegrees();
@@ -2498,6 +2565,8 @@
       this.player.vy = 0;
       this.player.facing = "right";
       this.player.walkBlend = 0;
+      this.player.walkPhase = 0;
+      this.player.idleTime = 0;
       this.player.targetPoint = null;
       this.player.lastHitObstacle = null;
       this.player.lastBlockedWalkable = false;
@@ -2551,6 +2620,8 @@
       this.state.levelCompleted = true;
       this.state.completionShown = true;
       this.state.paused = false;
+      this.state.restartPromptOpen = false;
+      this.state.restartFromPause = false;
       this.audio.setPaused(false);
       this.updatePauseUI();
       this.state.score += 250;
@@ -2629,6 +2700,8 @@
       this.state.levelCompleted = false;
       this.state.completionShown = false;
       this.state.paused = false;
+      this.state.restartPromptOpen = false;
+      this.state.restartFromPause = false;
       this.audio.setPaused(false);
       this.polariscope.isDraggingRotation = false;
       this.keysDown.clear();
@@ -2663,6 +2736,8 @@
       const pauseResumeBtn = document.getElementById("btn-pause-resume");
       const pauseRestartBtn = document.getElementById("btn-pause-restart");
       const pauseMenuBtn = document.getElementById("btn-pause-menu");
+      const confirmRestartBtn = document.getElementById("btn-confirm-restart");
+      const cancelRestartBtn = document.getElementById("btn-cancel-restart");
 
       if (startBtn) startBtn.addEventListener("click", () => { this.audio.unlock(); this.startLevel(1); });
       if (howToBtn) howToBtn.addEventListener("click", () => { this.audio.unlock(); this.openHowToPlay(); });
@@ -2675,8 +2750,15 @@
       }
       if (this.pauseBtnEl) {
         this.pauseBtnEl.addEventListener("click", () => {
+          if (this.state.restartPromptOpen) return;
           this.togglePause();
           if (this.pauseBtnEl.blur) this.pauseBtnEl.blur();
+        });
+      }
+      if (this.restartBtnEl) {
+        this.restartBtnEl.addEventListener("click", () => {
+          this.requestRestart(false);
+          if (this.restartBtnEl.blur) this.restartBtnEl.blur();
         });
       }
       if (pauseResumeBtn) {
@@ -2685,7 +2767,29 @@
           if (pauseResumeBtn.blur) pauseResumeBtn.blur();
         });
       }
-      if (pauseRestartBtn) pauseRestartBtn.addEventListener("click", () => this.startLevel(this.state.level));
+      if (pauseRestartBtn) {
+        pauseRestartBtn.addEventListener("click", () => {
+          this.requestRestart(true);
+          if (pauseRestartBtn.blur) pauseRestartBtn.blur();
+        });
+      }
+      if (confirmRestartBtn) {
+        confirmRestartBtn.addEventListener("click", () => {
+          this.confirmRestart();
+          if (confirmRestartBtn.blur) confirmRestartBtn.blur();
+        });
+      }
+      if (cancelRestartBtn) {
+        cancelRestartBtn.addEventListener("click", () => {
+          this.cancelRestart();
+          if (cancelRestartBtn.blur) cancelRestartBtn.blur();
+        });
+      }
+      if (this.restartOverlayEl) {
+        this.restartOverlayEl.addEventListener("click", (e) => {
+          if (e.target === this.restartOverlayEl) this.cancelRestart();
+        });
+      }
       if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", () => this.openMenu());
       if (backMenuBtn) backMenuBtn.addEventListener("click", () => this.openMenu());
       if (closeModalBtn) closeModalBtn.addEventListener("click", () => this.closeHowToPlay());
@@ -2729,6 +2833,23 @@
             if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
               e.preventDefault();
             }
+            return;
+          }
+          if (this.state.restartPromptOpen) {
+            if (key === "escape" && !e.repeat) {
+              e.preventDefault();
+              this.cancelRestart();
+            } else if (key === "enter" && !e.repeat) {
+              e.preventDefault();
+              this.confirmRestart();
+            } else if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "tab"].includes(key)) {
+              e.preventDefault();
+            }
+            return;
+          }
+          if (key === "r" && !e.repeat) {
+            e.preventDefault();
+            this.requestRestart(this.state.paused);
             return;
           }
           if ((key === "p" || key === "escape") && !e.repeat) {
@@ -2791,7 +2912,7 @@
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
-        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
 
         for (const node of this.nodeStates) {
@@ -2826,7 +2947,7 @@
 
       this.canvas.addEventListener("pointerdown", (e) => {
         this.audio.unlock();
-        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
+        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
         const clickedNode = this.findNodeAtPoint(lx, ly);
         const clickedBridge = this.findBridgeAtPoint(lx, ly);
@@ -2870,7 +2991,7 @@
       });
 
       const endRotationDrag = (e) => {
-        if (this.state.levelCompleted || this.state.paused) {
+        if (this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) {
           this.polariscope.isDraggingRotation = false;
           this.polariscope.dragNode = null;
           this.polariscope.dragBridge = null;
@@ -2908,7 +3029,7 @@
       this.canvas.addEventListener(
         "wheel",
         (e) => {
-          if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return;
+          if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return;
           e.preventDefault();
           const rotTarget = this.getActiveRotationTarget(true);
           if (rotTarget.kind === "node") {
@@ -2960,7 +3081,7 @@
     }
 
     getFilterRotationInput() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) return 0;
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) return 0;
 
       // Q / E always rotate filters; A / D & Left / Right rotate in "filter" mode (default)
       let ccw = this.keysDown.has("q");
@@ -2975,7 +3096,7 @@
     }
 
     getPlayerInputAxes() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused) {
+      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen) {
         return { x: 0, y: 0 };
       }
       // Prevent rotation keys (A/D & Left/Right) from moving player while in Filter mode
@@ -2988,7 +3109,7 @@
     }
 
     update(dt) {
-      if (this.state.screen === "playing" && this.state.paused) {
+      if (this.state.screen === "playing" && (this.state.paused || this.state.restartPromptOpen)) {
         return;
       }
       this.state.time += dt;
@@ -2997,6 +3118,9 @@
       const prevPlayerX = this.player.x;
       const prevPlayerY = this.player.y;
       const isActivePlay = this.state.screen === "playing" && !this.state.levelCompleted;
+      if (isActivePlay) {
+        this.levelElapsed += dt;
+      }
       const inputAxes = isActivePlay ? this.getPlayerInputAxes() : { x: 0, y: 0 };
       if (!this.state.levelCompleted) {
         this.player.update(dt, inputAxes);
@@ -3287,7 +3411,7 @@
       for (const h of this.hazardStates) {
         h.prevX = h.x;
         h.prevY = h.y;
-        const pos = this.sampleHazardPosition(h, this.state.time);
+        const pos = this.sampleHazardPosition(h, this.levelElapsed);
         h.x = pos.x;
         h.y = pos.y;
         h.vx = dt > 0 ? (h.x - h.prevX) / dt : 0;
@@ -3302,7 +3426,7 @@
         h.spin += dt * (h.pattern === "orbit" ? 2.6 : 2.1 + h.speed * 0.8);
 
         if (h.pulseRange > 0) {
-          const swell = Math.max(0, Math.sin(this.state.time * 2.5 + h.phase));
+          const swell = Math.max(0, Math.sin(this.levelElapsed * 2.5 + h.phase));
           h.activeRadius = h.baseRadius + swell * h.pulseRange;
         } else {
           h.activeRadius = h.baseRadius;

@@ -526,6 +526,7 @@ body {
 .hud-mode-btn,
 .hud-sound-btn,
 .hud-pause-btn,
+.hud-restart-btn,
 .hud-menu-btn {
   padding: 8px 13px;
   border-radius: var(--radius-md);
@@ -540,7 +541,8 @@ body {
   transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 
-.hud-pause-btn[hidden] {
+.hud-pause-btn[hidden],
+.hud-restart-btn[hidden] {
   display: none;
 }
 
@@ -565,6 +567,7 @@ body {
 .hud-mode-btn:hover,
 .hud-sound-btn:hover,
 .hud-pause-btn:hover,
+.hud-restart-btn:hover,
 .hud-menu-btn:hover {
   border-color: var(--accent-amber);
   background: rgba(54, 83, 66, 0.95);
@@ -930,6 +933,7 @@ body {
 .hud-mode-btn:focus-visible,
 .hud-sound-btn:focus-visible,
 .hud-pause-btn:focus-visible,
+.hud-restart-btn:focus-visible,
 .hud-menu-btn:focus-visible,
 .modal-close-btn:focus-visible {
   outline: 2px solid var(--accent-amber);
@@ -1311,6 +1315,39 @@ body {
   flex: 1 1 auto;
 }
 
+/* Restart Confirmation Modal */
+.restart-confirm-card {
+  width: min(440px, 100%);
+  border-color: rgba(235, 130, 114, 0.55);
+}
+
+.restart-emblem {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #14241c;
+  background: linear-gradient(135deg, var(--accent-sakura), var(--accent-amber));
+  box-shadow: 0 0 16px rgba(233, 163, 155, 0.34);
+  flex-shrink: 0;
+}
+
+.restart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.restart-actions .btn-primary,
+.restart-actions .btn-secondary {
+  flex: 1 1 auto;
+}
+
 /* Level Complete Modal */
 .level-complete-card {
   width: min(510px, 100%);
@@ -1531,6 +1568,7 @@ body {
   .hud-mode-btn,
   .hud-sound-btn,
   .hud-pause-btn,
+  .hud-restart-btn,
   .hud-menu-btn {
     flex: 1;
     padding: 7px 10px;
@@ -1643,6 +1681,10 @@ body {
   }
 
   .pause-actions {
+    flex-direction: column;
+  }
+
+  .restart-actions {
     flex-direction: column;
   }
 
