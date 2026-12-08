@@ -1401,6 +1401,212 @@ body {
   flex: 1 1 auto;
 }
 
+/* Final Victory Modal */
+.victory-card {
+  position: relative;
+  overflow: hidden;
+  width: min(520px, 100%);
+  border-color: rgba(223, 176, 109, 0.72);
+  background: linear-gradient(160deg, rgba(16, 36, 30, 0.97), rgba(11, 22, 18, 0.98));
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.74), 0 0 44px rgba(223, 176, 109, 0.24),
+    0 0 28px rgba(75, 232, 224, 0.14);
+}
+
+.victory-aura {
+  position: absolute;
+  inset: -40% -25% auto;
+  height: 210px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(223, 176, 109, 0.24), rgba(107, 196, 166, 0.14) 45%, transparent 72%);
+  animation: victoryAuraPulse 4.2s ease-in-out infinite;
+}
+
+.victory-petals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.victory-petal {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 75% 15% 75% 15%;
+  opacity: 0.72;
+  animation: victoryPetalFloat 5.2s ease-in-out infinite;
+}
+
+.victory-petal.petal-1 {
+  top: 14%;
+  left: 16%;
+  background: rgba(223, 176, 109, 0.75);
+}
+
+.victory-petal.petal-2 {
+  top: 22%;
+  right: 18%;
+  background: rgba(107, 196, 166, 0.78);
+  animation-delay: -1.4s;
+}
+
+.victory-petal.petal-3 {
+  bottom: 24%;
+  left: 12%;
+  background: rgba(92, 242, 234, 0.65);
+  animation-delay: -2.6s;
+}
+
+.victory-petal.petal-4 {
+  bottom: 18%;
+  right: 14%;
+  background: rgba(242, 188, 210, 0.75);
+  animation-delay: -3.7s;
+}
+
+.victory-header,
+.victory-message,
+.victory-stats,
+.victory-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.victory-kicker {
+  color: var(--accent-amber);
+}
+
+.victory-title {
+  background: linear-gradient(105deg, #fff6df 10%, #dfb06d 50%, #92efe2 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.victory-crest-wrap {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.victory-crest-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(223, 176, 109, 0.85);
+  animation: spinSlow 12s linear infinite;
+}
+
+.victory-crest-ring-inner {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(92, 242, 234, 0.55);
+  animation: spinSlowReverse 8s linear infinite;
+}
+
+.victory-crest-core {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  color: #13221b;
+  background: linear-gradient(135deg, #f3d299, #7be6c8);
+  box-shadow: 0 0 22px rgba(223, 176, 109, 0.55), 0 0 12px rgba(92, 242, 234, 0.4);
+  animation: victoryCorePulse 2.8s ease-in-out infinite;
+}
+
+.victory-message {
+  font-size: 0.91rem;
+  line-height: 1.56;
+  color: var(--text-washi);
+  opacity: 0.95;
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.victory-stat-score {
+  border-color: rgba(223, 176, 109, 0.62);
+  background: linear-gradient(165deg, rgba(58, 52, 32, 0.78), rgba(18, 32, 25, 0.88));
+}
+
+.victory-stat-score .hud-value {
+  color: #ffe3a8;
+  font-size: 1.15rem;
+}
+
+.victory-stat-levels {
+  border-color: rgba(107, 196, 166, 0.58);
+  background: linear-gradient(165deg, rgba(24, 54, 45, 0.78), rgba(16, 30, 24, 0.88));
+}
+
+.victory-stat-levels .hud-value {
+  color: #9bf2d8;
+  font-size: 1.15rem;
+}
+
+.victory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.victory-actions .btn-primary,
+.victory-actions .btn-secondary {
+  flex: 1 1 auto;
+}
+
+@keyframes spinSlowReverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes victoryAuraPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes victoryCorePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 18px rgba(223, 176, 109, 0.48), 0 0 10px rgba(92, 242, 234, 0.32);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 28px rgba(223, 176, 109, 0.72), 0 0 16px rgba(92, 242, 234, 0.52);
+  }
+}
+
+@keyframes victoryPetalFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-9px) rotate(24deg);
+    opacity: 0.92;
+  }
+}
+
 /* Vitality / Hearts HUD Card */
 .hud-card-lives {
   min-width: 82px;
@@ -1769,6 +1975,14 @@ body {
     flex-direction: column;
   }
 
+  .victory-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .victory-actions {
+    flex-direction: column;
+  }
+
   .hint-item {
     gap: 4px;
   }
@@ -1777,6 +1991,11 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .crest-outer,
   .complete-emblem-ring,
+  .victory-crest-ring,
+  .victory-crest-ring-inner,
+  .victory-crest-core,
+  .victory-aura,
+  .victory-petal,
   .crest-inner,
   .crest-core,
   .menu-title,

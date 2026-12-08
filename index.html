@@ -412,6 +412,57 @@
           </div>
         </div>
       </div>
+
+      <!-- Final Victory Screen Overlay (after completing all 5 levels) -->
+      <div id="victory-overlay" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="victory-heading"
+        hidden>
+        <div class="modal-card victory-card">
+          <div class="victory-aura" aria-hidden="true"></div>
+          <div class="victory-petals" aria-hidden="true">
+            <span class="victory-petal petal-1"></span>
+            <span class="victory-petal petal-2"></span>
+            <span class="victory-petal petal-3"></span>
+            <span class="victory-petal petal-4"></span>
+          </div>
+
+          <div class="modal-header victory-header">
+            <div>
+              <span id="victory-kicker" class="modal-kicker victory-kicker">All Five Terraces Harmonized</span>
+              <h2 id="victory-heading" class="modal-title victory-title">Grand Sanctuary Victory</h2>
+            </div>
+            <div class="victory-crest-wrap" aria-hidden="true">
+              <span class="victory-crest-ring"></span>
+              <span class="victory-crest-ring-inner"></span>
+              <span class="victory-crest-core">✦</span>
+            </div>
+          </div>
+
+          <p id="victory-message" class="victory-message">
+            Congratulations, Explorer! You mastered the Bonsai Polariscope across every crystal bridge and guided all
+            five
+            terraces into radiant harmony.
+          </p>
+
+          <div class="victory-stats">
+            <div class="complete-stat victory-stat-score">
+              <span class="hud-label">Final Score</span>
+              <strong id="victory-score" class="hud-value">0000</strong>
+            </div>
+            <div class="complete-stat victory-stat-levels">
+              <span class="hud-label">Levels Completed</span>
+              <strong id="victory-levels" class="hud-value">5 / 5</strong>
+            </div>
+          </div>
+
+          <div class="victory-actions">
+            <button id="btn-victory-play-again" class="btn-primary" type="button">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span>Play Again</span>
+            </button>
+            <button id="btn-victory-menu" class="btn-secondary" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- Instruction Area for Future Controls -->

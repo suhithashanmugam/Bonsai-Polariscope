@@ -1616,6 +1616,13 @@
       this.gameOverScoreEl = document.getElementById("gameover-score");
       this.gameOverLevelEl = document.getElementById("gameover-level");
       this.gameOverProgressEl = document.getElementById("gameover-progress");
+      this.victoryOverlayEl = document.getElementById("victory-overlay");
+      this.victoryMessageEl = document.getElementById("victory-message");
+      this.victoryScoreEl = document.getElementById("victory-score");
+      this.victoryLevelsEl = document.getElementById("victory-levels");
+
+      this.completedLevels = new Set();
+      this.levelScores = new Map();
 
       // Initial foundation & stress-line state across all 5 levels
       const initialBridgeCount = LEVELS[0].bridgeConfigs.length;
@@ -1646,6 +1653,7 @@
         completionShown: false,
         gameOver: false,
         gameOverShown: false,
+        gameVictory: false,
         paused: false,
         restartPromptOpen: false,
         restartFromPause: false,
@@ -2369,7 +2377,14 @@
     }
 
     toggleControlMode() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.paused || this.state.restartPromptOpen || this.state.gameOver) return;
+      if (
+        this.state.screen !== "playing" ||
+        this.state.levelCompleted ||
+        this.state.paused ||
+        this.state.restartPromptOpen ||
+        this.state.gameOver ||
+        this.state.gameVictory
+      ) return;
       this.state.controlMode = this.state.controlMode === "filter" ? "walk" : "filter";
       this.keysDown.clear();
       this.updateModeUI();
@@ -2378,7 +2393,10 @@
 
     updatePauseUI() {
       const canUseInGameControls =
-        this.state.screen === "playing" && !this.state.levelCompleted && !this.state.gameOver;
+        this.state.screen === "playing" &&
+        !this.state.levelCompleted &&
+        !this.state.gameOver &&
+        !this.state.gameVictory;
       if (this.pauseBtnEl) {
         this.pauseBtnEl.hidden = !canUseInGameControls;
         this.pauseBtnEl.classList.toggle("is-paused", Boolean(this.state.paused));
@@ -2389,13 +2407,20 @@
       }
       if (this.pauseOverlayEl) {
         this.pauseOverlayEl.hidden =
-          !this.state.paused || this.state.restartPromptOpen || this.state.gameOver;
+          !this.state.paused ||
+          this.state.restartPromptOpen ||
+          this.state.gameOver ||
+          this.state.gameVictory;
       }
       if (this.restartOverlayEl) {
-        this.restartOverlayEl.hidden = !this.state.restartPromptOpen || this.state.gameOver;
+        this.restartOverlayEl.hidden =
+          !this.state.restartPromptOpen || this.state.gameOver || this.state.gameVictory;
       }
       if (this.gameOverOverlayEl) {
-        this.gameOverOverlayEl.hidden = !this.state.gameOver;
+        this.gameOverOverlayEl.hidden = !this.state.gameOver || this.state.gameVictory;
+      }
+      if (this.victoryOverlayEl) {
+        this.victoryOverlayEl.hidden = !this.state.gameVictory;
       }
     }
 
@@ -2404,6 +2429,7 @@
         this.state.screen !== "playing" ||
         this.state.levelCompleted ||
         this.state.gameOver ||
+        this.state.gameVictory ||
         this.state.restartPromptOpen
       ) {
         return;
@@ -2451,7 +2477,13 @@
     }
 
     pauseGame() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused) return;
+      if (
+        this.state.screen !== "playing" ||
+        this.state.levelCompleted ||
+        this.state.gameOver ||
+        this.state.gameVictory ||
+        this.state.paused
+      ) return;
       this.state.paused = true;
       this.keysDown.clear();
       this.polariscope.isDraggingRotation = false;
@@ -2580,6 +2612,7 @@
       this.state.completionShown = false;
       this.state.gameOver = false;
       this.state.gameOverShown = false;
+      this.state.gameVictory = false;
       this.state.paused = false;
       this.state.restartPromptOpen = false;
       this.state.restartFromPause = false;
@@ -2623,6 +2656,7 @@
 
       this.closeHowToPlay();
       if (this.completeOverlayEl) this.completeOverlayEl.hidden = true;
+      if (this.victoryOverlayEl) this.victoryOverlayEl.hidden = true;
       if (this.menuEl) this.menuEl.hidden = true;
       if (this.shellEl) this.shellEl.classList.remove("is-menu-open");
 
@@ -2646,13 +2680,35 @@
       this.resize();
     }
 
+    resetCampaignProgress() {
+      this.completedLevels.clear();
+      this.levelScores.clear();
+    }
+
+    getTotalCampaignScore() {
+      let total = 0;
+      for (const score of this.levelScores.values()) {
+        total += score;
+      }
+      return total;
+    }
+
+    getNextUncompletedLevel(currentLevelId) {
+      const sequential = LEVELS.find(
+        (lvl) => lvl.id > currentLevelId && !this.completedLevels.has(lvl.id)
+      );
+      if (sequential) return sequential;
+      return LEVELS.find((lvl) => !this.completedLevels.has(lvl.id)) || null;
+    }
+
     hasReachedLevelGoal(levelCfg) {
       if (
         !levelCfg ||
         !levelCfg.goal ||
         this.state.levelCompleted ||
         this.state.completionShown ||
-        this.state.gameOver
+        this.state.gameOver ||
+        this.state.gameVictory
       ) {
         return false;
       }
@@ -2668,23 +2724,7 @@
       return distToGoal <= levelCfg.goal.radius + 8;
     }
 
-    completeCurrentLevel(levelCfg) {
-      if (this.state.levelCompleted || this.state.completionShown || this.state.gameOver) return;
-      if (this.completeOverlayEl && !this.completeOverlayEl.hidden) return;
-
-      this.state.levelCompleted = true;
-      this.state.completionShown = true;
-      this.state.paused = false;
-      this.state.restartPromptOpen = false;
-      this.state.restartFromPause = false;
-      this.audio.setPaused(false);
-      this.updatePauseUI();
-      this.state.score += 250;
-      if (levelCfg.id >= LEVELS.length) {
-        this.audio.playGameVictory();
-      } else {
-        this.audio.playLevelComplete();
-      }
+    clearActiveInputsAndMotion() {
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.walkBlend = 0;
@@ -2693,10 +2733,76 @@
       this.player.lastBlockedWalkable = false;
       this.keysDown.clear();
       this.polariscope.isDraggingRotation = false;
+      this.polariscope.dragNode = null;
       this.polariscope.dragBridge = null;
       this.polariscope.dragStartLogical = null;
       this.polariscope.holdDuration = 0;
       this.polariscope.targetAngle = this.polariscope.angle;
+    }
+
+    showVictoryScreen(levelCfg) {
+      if (this.state.gameVictory) return;
+      this.state.levelCompleted = true;
+      this.state.completionShown = true;
+      this.state.gameVictory = true;
+      this.state.paused = false;
+      this.state.restartPromptOpen = false;
+      this.state.restartFromPause = false;
+      this.audio.setPaused(false);
+      this.clearActiveInputsAndMotion();
+      this.audio.playGameVictory();
+
+      const totalScore = this.getTotalCampaignScore();
+      this.showStatusBanner(
+        `Grand Victory! All ${LEVELS.length} terraces harmonized with ${totalScore} points!`,
+        "aligned",
+        5.0
+      );
+      this.syncProgressAndHUD();
+      if (this.completeOverlayEl) this.completeOverlayEl.hidden = true;
+      if (this.victoryScoreEl) {
+        this.victoryScoreEl.textContent = String(totalScore).padStart(4, "0");
+      }
+      if (this.victoryLevelsEl) {
+        this.victoryLevelsEl.textContent = `${this.completedLevels.size} / ${LEVELS.length}`;
+      }
+      if (this.victoryMessageEl) {
+        this.victoryMessageEl.textContent =
+          `Congratulations, Explorer! Clearing ${levelCfg.name} completes all five bonsai terraces. Every hidden stress line and crystal bridge shines in harmony!`;
+      }
+      this.updatePauseUI();
+    }
+
+    completeCurrentLevel(levelCfg) {
+      if (
+        this.state.levelCompleted ||
+        this.state.completionShown ||
+        this.state.gameOver ||
+        this.state.gameVictory
+      ) return;
+      if (this.completeOverlayEl && !this.completeOverlayEl.hidden) return;
+      if (this.victoryOverlayEl && !this.victoryOverlayEl.hidden) return;
+
+      this.state.levelCompleted = true;
+      this.state.completionShown = true;
+      this.state.paused = false;
+      this.state.restartPromptOpen = false;
+      this.state.restartFromPause = false;
+      this.audio.setPaused(false);
+      this.state.score += 250;
+      this.completedLevels.add(levelCfg.id);
+      const bestForLevel = Math.max(this.levelScores.get(levelCfg.id) || 0, this.state.score);
+      this.levelScores.set(levelCfg.id, bestForLevel);
+
+      const allFiveCompleted = LEVELS.every((lvl) => this.completedLevels.has(lvl.id));
+      if (allFiveCompleted) {
+        this.showVictoryScreen(levelCfg);
+        return;
+      }
+
+      this.updatePauseUI();
+      this.audio.playLevelComplete();
+      this.clearActiveInputsAndMotion();
 
       this.showStatusBanner(
         `Level ${levelCfg.id}: ${levelCfg.name} Complete! (+250 Sanctuary Bonus)`,
@@ -2705,7 +2811,10 @@
       );
       this.syncProgressAndHUD();
 
-      const nextLevel = LEVELS.find((lvl) => lvl.id === levelCfg.id + 1);
+      const nextSequential = LEVELS.find((lvl) => lvl.id === levelCfg.id + 1);
+      const nextRemaining = this.getNextUncompletedLevel(levelCfg.id);
+      const nextLevel = nextSequential || nextRemaining;
+      const remainingCount = Math.max(0, LEVELS.length - this.completedLevels.size);
       if (this.completeKickerEl) {
         this.completeKickerEl.textContent = `Level ${levelCfg.id} Complete`;
       }
@@ -2716,10 +2825,12 @@
         if (levelCfg.id === 1 && nextLevel) {
           this.completeSummaryEl.textContent =
             `Congratulations, Explorer! You completed the Zen Garden by uncovering all hidden stress lines, unlocking the Cyan barrier, and reaching the Zen Sanctuary. Continue to Level ${nextLevel.id}: ${nextLevel.name}.`;
-        } else {
-          this.completeSummaryEl.textContent = nextLevel
-            ? `You illuminated all stress lines, passed the color-coded barrier, and reached the ${(levelCfg.goal && levelCfg.goal.label) || "Sanctuary"}. Ready for Level ${nextLevel.id}?`
-            : "You mastered every crystal bridge across all five bonsai terraces and reached the Moonlit Sanctuary!";
+        } else if (!nextSequential && nextRemaining) {
+          this.completeSummaryEl.textContent =
+            `You cleared ${levelCfg.name}! Complete ${remainingCount} remaining terrace${remainingCount === 1 ? "" : "s"} (next: Level ${nextRemaining.id}: ${nextRemaining.name}) to earn the Grand Sanctuary Victory.`;
+        } else if (nextLevel) {
+          this.completeSummaryEl.textContent =
+            `You illuminated all stress lines, passed the color-coded barrier, and reached the ${(levelCfg.goal && levelCfg.goal.label) || "Sanctuary"}. Ready for Level ${nextLevel.id}?`;
         }
       }
       if (this.completeScoreEl) {
@@ -2741,9 +2852,11 @@
         this.completeNodesEl.textContent = `${this.state.activatedNodes} / ${this.state.totalNodes}`;
       }
       if (this.nextLevelBtnEl && this.nextLevelLabelEl) {
-        this.nextLevelLabelEl.textContent = nextLevel
-          ? `Next Level: ${nextLevel.name} →`
-          : "Play Again (Level 1)";
+        this.nextLevelLabelEl.textContent = nextSequential
+          ? `Next Level: ${nextSequential.name} →`
+          : nextRemaining
+            ? `Next Remaining: ${nextRemaining.name} →`
+            : "Play Again (Level 1)";
       }
       if (this.completeOverlayEl) {
         this.completeOverlayEl.hidden = false;
@@ -2751,7 +2864,12 @@
     }
 
     triggerGameOver(levelCfg) {
-      if (this.state.gameOver || this.state.gameOverShown || this.state.levelCompleted) return;
+      if (
+        this.state.gameOver ||
+        this.state.gameOverShown ||
+        this.state.levelCompleted ||
+        this.state.gameVictory
+      ) return;
       if (this.gameOverOverlayEl && !this.gameOverOverlayEl.hidden) return;
 
       this.state.gameOver = true;
@@ -2798,11 +2916,16 @@
     }
 
     openMenu() {
+      const returningFromVictory = Boolean(this.state.gameVictory);
+      if (returningFromVictory) {
+        this.resetCampaignProgress();
+      }
       this.state.screen = "menu";
       this.state.levelCompleted = false;
       this.state.completionShown = false;
       this.state.gameOver = false;
       this.state.gameOverShown = false;
+      this.state.gameVictory = false;
       this.state.paused = false;
       this.state.restartPromptOpen = false;
       this.state.restartFromPause = false;
@@ -2812,6 +2935,7 @@
       this.closeHowToPlay();
       this.updatePauseUI();
       if (this.completeOverlayEl) this.completeOverlayEl.hidden = true;
+      if (this.victoryOverlayEl) this.victoryOverlayEl.hidden = true;
       if (this.objectiveBannerEl) this.objectiveBannerEl.hidden = true;
       if (this.hudObjectiveBarEl) this.hudObjectiveBarEl.hidden = true;
       if (this.menuEl) this.menuEl.hidden = false;
@@ -2844,6 +2968,8 @@
       const cancelRestartBtn = document.getElementById("btn-cancel-restart");
       const gameOverRetryBtn = document.getElementById("btn-gameover-retry");
       const gameOverMenuBtn = document.getElementById("btn-gameover-menu");
+      const victoryPlayAgainBtn = document.getElementById("btn-victory-play-again");
+      const victoryMenuBtn = document.getElementById("btn-victory-menu");
 
       if (startBtn) startBtn.addEventListener("click", () => { this.audio.unlock(); this.startLevel(1); });
       if (howToBtn) howToBtn.addEventListener("click", () => { this.audio.unlock(); this.openHowToPlay(); });
@@ -2902,8 +3028,9 @@
       if (confirmModalBtn) confirmModalBtn.addEventListener("click", () => this.closeHowToPlay());
       if (this.nextLevelBtnEl) {
         this.nextLevelBtnEl.addEventListener("click", () => {
-          const nextId = this.state.level < LEVELS.length ? this.state.level + 1 : 1;
-          this.startLevel(nextId);
+          const nextSequential = LEVELS.find((lvl) => lvl.id === this.state.level + 1);
+          const nextLevel = nextSequential || this.getNextUncompletedLevel(this.state.level);
+          this.startLevel(nextLevel ? nextLevel.id : 1);
         });
       }
       if (replayLevelBtn) replayLevelBtn.addEventListener("click", () => this.startLevel(this.state.level));
@@ -2918,6 +3045,19 @@
         gameOverMenuBtn.addEventListener("click", () => {
           this.openMenu();
           if (gameOverMenuBtn.blur) gameOverMenuBtn.blur();
+        });
+      }
+      if (victoryPlayAgainBtn) {
+        victoryPlayAgainBtn.addEventListener("click", () => {
+          this.resetCampaignProgress();
+          this.startLevel(1);
+          if (victoryPlayAgainBtn.blur) victoryPlayAgainBtn.blur();
+        });
+      }
+      if (victoryMenuBtn) {
+        victoryMenuBtn.addEventListener("click", () => {
+          this.openMenu();
+          if (victoryMenuBtn.blur) victoryMenuBtn.blur();
         });
       }
       if (this.tutorialNextBtnEl) {
@@ -2947,7 +3087,7 @@
         }
         if (this.state.screen === "playing") {
           const key = e.key.toLowerCase();
-          if (this.state.levelCompleted || this.state.gameOver) {
+          if (this.state.levelCompleted || this.state.gameOver || this.state.gameVictory) {
             if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
               e.preventDefault();
             }
@@ -3030,7 +3170,14 @@
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
-        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return;
+        if (
+          this.state.screen !== "playing" ||
+          this.state.levelCompleted ||
+          this.state.gameOver ||
+          this.state.gameVictory ||
+          this.state.paused ||
+          this.state.restartPromptOpen
+        ) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
 
         for (const node of this.nodeStates) {
@@ -3065,7 +3212,14 @@
 
       this.canvas.addEventListener("pointerdown", (e) => {
         this.audio.unlock();
-        if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return;
+        if (
+          this.state.screen !== "playing" ||
+          this.state.levelCompleted ||
+          this.state.gameOver ||
+          this.state.gameVictory ||
+          this.state.paused ||
+          this.state.restartPromptOpen
+        ) return;
         const { x: lx, y: ly } = toLogicalPoint(e.clientX, e.clientY);
         const clickedNode = this.findNodeAtPoint(lx, ly);
         const clickedBridge = this.findBridgeAtPoint(lx, ly);
@@ -3109,7 +3263,13 @@
       });
 
       const endRotationDrag = (e) => {
-        if (this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) {
+        if (
+          this.state.levelCompleted ||
+          this.state.gameOver ||
+          this.state.gameVictory ||
+          this.state.paused ||
+          this.state.restartPromptOpen
+        ) {
           this.polariscope.isDraggingRotation = false;
           this.polariscope.dragNode = null;
           this.polariscope.dragBridge = null;
@@ -3147,7 +3307,14 @@
       this.canvas.addEventListener(
         "wheel",
         (e) => {
-          if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return;
+          if (
+            this.state.screen !== "playing" ||
+            this.state.levelCompleted ||
+            this.state.gameOver ||
+            this.state.gameVictory ||
+            this.state.paused ||
+            this.state.restartPromptOpen
+          ) return;
           e.preventDefault();
           const rotTarget = this.getActiveRotationTarget(true);
           if (rotTarget.kind === "node") {
@@ -3199,7 +3366,14 @@
     }
 
     getFilterRotationInput() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) return 0;
+      if (
+        this.state.screen !== "playing" ||
+        this.state.levelCompleted ||
+        this.state.gameOver ||
+        this.state.gameVictory ||
+        this.state.paused ||
+        this.state.restartPromptOpen
+      ) return 0;
 
       // Q / E always rotate filters; A / D & Left / Right rotate in "filter" mode (default)
       let ccw = this.keysDown.has("q");
@@ -3214,7 +3388,14 @@
     }
 
     getPlayerInputAxes() {
-      if (this.state.screen !== "playing" || this.state.levelCompleted || this.state.gameOver || this.state.paused || this.state.restartPromptOpen) {
+      if (
+        this.state.screen !== "playing" ||
+        this.state.levelCompleted ||
+        this.state.gameOver ||
+        this.state.gameVictory ||
+        this.state.paused ||
+        this.state.restartPromptOpen
+      ) {
         return { x: 0, y: 0 };
       }
       // Prevent rotation keys (A/D & Left/Right) from moving player while in Filter mode
@@ -3229,7 +3410,7 @@
     update(dt) {
       if (
         this.state.screen === "playing" &&
-        (this.state.paused || this.state.restartPromptOpen || this.state.gameOver)
+        (this.state.paused || this.state.restartPromptOpen || this.state.gameOver || this.state.gameVictory)
       ) {
         return;
       }
@@ -3238,7 +3419,11 @@
 
       const prevPlayerX = this.player.x;
       const prevPlayerY = this.player.y;
-      const isActivePlay = this.state.screen === "playing" && !this.state.levelCompleted && !this.state.gameOver;
+      const isActivePlay =
+        this.state.screen === "playing" &&
+        !this.state.levelCompleted &&
+        !this.state.gameOver &&
+        !this.state.gameVictory;
       if (isActivePlay) {
         this.levelElapsed += dt;
       }
