@@ -18,37 +18,48 @@
     skyMid: "#1e372b",
     skyHorizon: "#2f5241",
     sunGlow: "rgba(232, 201, 145, 0.22)",
-    hillFar: "#1a3026",
-    hillMid: "#223d30",
+    hillFar: "#172b22",
+    hillMid: "#1f382c",
+    hillNear: "#264436",
     waterTop: "#18332c",
-    waterDeep: "#0e1f1a",
-    waterShimmer: "rgba(143, 206, 184, 0.16)",
+    waterDeep: "#0d1d18",
+    waterShimmer: "rgba(156, 214, 194, 0.2)",
 
     stoneBase: "#535d58",
-    stoneLight: "#76827b",
-    stoneDark: "#343b37",
+    stoneLight: "#79857e",
+    stoneDark: "#313834",
+    pathStone: "#69736d",
+    pathStoneEdge: "#444c47",
     mossTop: "#6f9960",
     mossHighlight: "#99bd7d",
     mossShadow: "#4a6c40",
 
-    trunkDark: "#4b3629",
-    trunkLight: "#725542",
+    trunkDark: "#463125",
+    trunkMid: "#5d4334",
+    trunkLight: "#7c5d49",
     potCeramic: "#2f4a48",
     potRim: "#8c694a",
 
-    foliagePine: ["#33593f", "#4b7952", "#729f6c"],
-    foliageSakura: ["#b5676c", "#de8d90", "#f4c3be"],
-    foliageMaple: ["#8e382e", "#bd563d", "#e38c52"],
-    foliageJade: ["#2c5a4f", "#45826f", "#6fb399"],
+    foliagePine: ["#2c4f37", "#46754e", "#6f9d69"],
+    foliageSakura: ["#ad5f66", "#dc898e", "#f6c8c3"],
+    foliageMaple: ["#863329", "#b95038", "#e58d50"],
+    foliageJade: ["#285348", "#3f7d6b", "#6cb096"],
 
     bamboo: "#6c9866",
     bambooNode: "#456842",
+    bambooLeaf: "#85b278",
     fern: "#5b8955",
+    fernLight: "#7ca86e",
     lotusPad: "#4f8362",
-    lotusFlower: "#f0b4ae",
+    lotusPadHighlight: "#6fa37f",
+    lotusFlower: "#f2b8b2",
+    flowerBlossom: ["#e9a39b", "#f3d285", "#9ec9b8"],
+
+    koiWarm: "#d97548",
+    koiIvory: "#efe3ce",
 
     bridgeGlass: "rgba(176, 232, 224, 0.24)",
-    bridgeEdge: "rgba(218, 248, 242, 0.55)",
+    bridgeEdge: "rgba(218, 248, 242, 0.58)",
     bridgeMount: "#7a5e44",
 
     playerCloak: "#3f634f",
@@ -160,19 +171,21 @@
     },
   ];
 
-  // Multiple bonsai trees across terraces
+  // Multiple bonsai trees with natural asymmetric silhouettes across terraces
   const BONSAI_TREES = [
     {
-      x: 155,
+      x: 156,
       y: 470,
       scale: 1.0,
       palette: PALETTE.foliagePine,
       potColor: PALETTE.potCeramic,
-      trunkPoints: [0, 0, -14, -44, 18, -76, -6, -112],
+      trunkPoints: [0, 0, -18, -42, 20, -78, -6, -116],
+      blossomSpecks: false,
       pads: [
-        { x: -34, y: -64, rx: 38, ry: 16 },
-        { x: 24, y: -84, rx: 34, ry: 15 },
-        { x: -4, y: -116, rx: 44, ry: 19 },
+        { x: -38, y: -64, rx: 38, ry: 16 },
+        { x: 28, y: -84, rx: 34, ry: 15 },
+        { x: -4, y: -118, rx: 46, ry: 19 },
+        { x: 18, y: -102, rx: 24, ry: 12 },
       ],
     },
     {
@@ -181,11 +194,12 @@
       scale: 0.94,
       palette: PALETTE.foliageSakura,
       potColor: "#46393b",
-      trunkPoints: [0, 0, 22, -36, -16, -72, 16, -104],
+      trunkPoints: [0, 0, 24, -36, -18, -74, 18, -108],
+      blossomSpecks: true,
       pads: [
-        { x: -30, y: -68, rx: 35, ry: 16 },
-        { x: 30, y: -88, rx: 38, ry: 17 },
-        { x: 6, y: -112, rx: 42, ry: 18 },
+        { x: -32, y: -68, rx: 36, ry: 16 },
+        { x: 32, y: -88, rx: 38, ry: 17 },
+        { x: 6, y: -114, rx: 44, ry: 18 },
       ],
     },
     {
@@ -194,50 +208,76 @@
       scale: 0.98,
       palette: PALETTE.foliageMaple,
       potColor: "#33544e",
-      trunkPoints: [0, 0, -18, -40, 14, -74, 24, -108],
+      trunkPoints: [0, 0, -20, -42, 16, -76, 24, -110],
+      blossomSpecks: true,
       pads: [
-        { x: -24, y: -74, rx: 34, ry: 15 },
-        { x: 34, y: -92, rx: 36, ry: 16 },
-        { x: 10, y: -118, rx: 45, ry: 19 },
+        { x: -26, y: -74, rx: 35, ry: 15 },
+        { x: 36, y: -92, rx: 37, ry: 16 },
+        { x: 10, y: -120, rx: 46, ry: 19 },
       ],
     },
     {
-      x: 1120,
+      x: 1122,
       y: 315,
       scale: 1.06,
       palette: PALETTE.foliageJade,
       potColor: null, // Rooted directly into terrace rock
-      trunkPoints: [0, 0, -24, -38, -8, -78, 22, -104],
+      trunkPoints: [0, 0, -26, -38, -8, -80, 22, -106],
+      blossomSpecks: false,
       pads: [
-        { x: -36, y: -58, rx: 34, ry: 15 },
-        { x: -8, y: -86, rx: 36, ry: 16 },
-        { x: 22, y: -110, rx: 46, ry: 20 },
+        { x: -38, y: -58, rx: 35, ry: 15 },
+        { x: -8, y: -88, rx: 36, ry: 16 },
+        { x: 24, y: -112, rx: 48, ry: 20 },
       ],
     },
+  ];
+
+  // Small stone pathways winding across terraces & along the shallow pond edge
+  const STONE_PATHWAYS = [
+    { stones: [{ x: 215, y: 472, w: 22, h: 6 }, { x: 246, y: 472, w: 18, h: 5 }, { x: 278, y: 473, w: 20, h: 6 }] },
+    { stones: [{ x: 406, y: 422, w: 18, h: 5 }, { x: 438, y: 422, w: 21, h: 6 }, { x: 562, y: 422, w: 20, h: 5 }, { x: 590, y: 423, w: 16, h: 5 }] },
+    { stones: [{ x: 712, y: 367, w: 18, h: 5 }, { x: 744, y: 367, w: 22, h: 6 }, { x: 874, y: 367, w: 19, h: 5 }, { x: 904, y: 368, w: 17, h: 5 }] },
+    { stones: [{ x: 1016, y: 317, w: 18, h: 5 }, { x: 1048, y: 317, w: 22, h: 6 }, { x: 1082, y: 318, w: 18, h: 5 }] },
+    // Pond-edge stepping stones
+    { stones: [{ x: 428, y: 635, w: 28, h: 9 }, { x: 468, y: 642, w: 24, h: 8 }, { x: 504, y: 637, w: 22, h: 8 }] },
   ];
 
   // Stones & zen rock formations
   const STONES = [
     { x: 102, y: 472, rx: 24, ry: 13, stacked: false, mossy: true },
-    { x: 268, y: 472, rx: 20, ry: 11, stacked: true, mossy: true },
-    { x: 432, y: 422, rx: 22, ry: 12, stacked: false, mossy: true },
-    { x: 582, y: 422, rx: 16, ry: 9, stacked: false, mossy: false },
-    { x: 742, y: 367, rx: 24, ry: 13, stacked: true, mossy: true },
-    { x: 1038, y: 317, rx: 26, ry: 14, stacked: false, mossy: true },
+    { x: 294, y: 472, rx: 18, ry: 10, stacked: true, mossy: true },
+    { x: 462, y: 422, rx: 20, ry: 11, stacked: false, mossy: true },
+    { x: 582, y: 422, rx: 15, ry: 8, stacked: false, mossy: false },
+    { x: 766, y: 367, rx: 22, ry: 12, stacked: true, mossy: true },
+    { x: 1064, y: 317, rx: 24, ry: 13, stacked: false, mossy: true },
     { x: 345, y: 615, rx: 38, ry: 15, stacked: false, mossy: true },
+    { x: 642, y: 632, rx: 30, ry: 13, stacked: false, mossy: true },
     { x: 895, y: 625, rx: 44, ry: 16, stacked: true, mossy: true },
   ];
 
-  // Decorative plants
+  // Decorative plants: bamboo, ferns, lotus, flowering clumps & moss tufts
   const DECORATIVE_PLANTS = [
-    { kind: "bamboo", x: 92, y: 470, height: 118, stalks: 3 },
-    { kind: "fern", x: 292, y: 472, scale: 1.0 },
-    { kind: "fern", x: 410, y: 422, scale: 0.9 },
-    { kind: "bamboo", x: 904, y: 365, height: 102, stalks: 2 },
+    { kind: "bamboo", x: 88, y: 470, height: 122, stalks: 3 },
+    { kind: "fern", x: 284, y: 472, scale: 1.0 },
+    { kind: "flowers", x: 128, y: 471, scale: 0.95, colorIdx: 0 },
+    { kind: "mossTuft", x: 202, y: 471, scale: 1.0 },
+    { kind: "fern", x: 404, y: 422, scale: 0.9 },
+    { kind: "flowers", x: 554, y: 421, scale: 0.9, colorIdx: 1 },
+    { kind: "mossTuft", x: 478, y: 421, scale: 0.9 },
+    { kind: "bamboo", x: 904, y: 365, height: 106, stalks: 2 },
+    { kind: "flowers", x: 730, y: 366, scale: 0.95, colorIdx: 2 },
     { kind: "fern", x: 1018, y: 317, scale: 0.95 },
+    { kind: "flowers", x: 1172, y: 316, scale: 1.0, colorIdx: 0 },
     { kind: "lotus", x: 220, y: 632, scale: 1.0, hasFlower: true },
-    { kind: "lotus", x: 540, y: 646, scale: 0.92, hasFlower: false },
-    { kind: "lotus", x: 748, y: 636, scale: 1.08, hasFlower: true },
+    { kind: "lotus", x: 548, y: 646, scale: 0.92, hasFlower: false },
+    { kind: "lotus", x: 752, y: 634, scale: 1.1, hasFlower: true },
+    { kind: "lotus", x: 1020, y: 644, scale: 0.95, hasFlower: true },
+  ];
+
+  // Peaceful koi fish silhouettes gliding slowly in the pond
+  const KOI_FISH = [
+    { baseX: 290, baseY: 604, radiusX: 78, radiusY: 14, speed: 0.24, phase: 0.4, color: PALETTE.koiWarm },
+    { baseX: 680, baseY: 612, radiusX: 92, radiusY: 16, speed: -0.2, phase: 2.3, color: PALETTE.koiIvory },
   ];
 
   /** Syncs the top HUD bar without duplicating DOM updates. */
@@ -258,17 +298,17 @@
     }
   }
 
-  /** Ambient drifting sakura petals & sunlit garden motes. */
+  /** Ambient drifting sakura petals, sunlit dust, and soft garden fireflies. */
   class AmbientParticles {
-    constructor(count = 26) {
+    constructor(count = 34) {
       this.particles = Array.from({ length: count }, (_, i) => ({
         x: Math.random() * LOGICAL_WIDTH,
         y: Math.random() * LOGICAL_HEIGHT,
-        size: 2.2 + (i % 4) * 0.9,
-        vx: 10 + (i % 5) * 4,
-        vy: 8 + (i % 3) * 4,
+        size: 2.2 + (i % 4) * 0.85,
+        vx: 9 + (i % 5) * 3.5,
+        vy: i % 4 === 1 ? -3 + (i % 3) * 2 : 7 + (i % 3) * 3.5,
         phase: i * 0.7,
-        isPetal: i % 3 === 0,
+        kind: i % 4 === 0 ? "petal" : i % 4 === 1 ? "firefly" : "mote",
       }));
     }
 
@@ -276,11 +316,11 @@
       for (const p of this.particles) {
         p.phase += dt * 1.4;
         p.x += (p.vx + Math.sin(p.phase) * 8) * dt;
-        p.y += p.vy * dt;
+        p.y += (p.vy + (p.kind === "firefly" ? Math.cos(p.phase * 1.3) * 6 : 0)) * dt;
 
         if (p.x > LOGICAL_WIDTH + 20) p.x = -20;
-        if (p.y > LOGICAL_HEIGHT + 20) {
-          p.y = -15;
+        if (p.y > LOGICAL_HEIGHT + 20 || p.y < -20) {
+          p.y = p.vy < 0 ? LOGICAL_HEIGHT + 12 : -15;
           p.x = Math.random() * LOGICAL_WIDTH;
         }
       }
@@ -291,13 +331,19 @@
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(Math.sin(p.phase) * 0.6);
-        if (p.isPetal) {
+        if (p.kind === "petal") {
           ctx.fillStyle = "rgba(244, 195, 190, 0.72)";
           ctx.beginPath();
           ctx.ellipse(0, 0, p.size * 1.35, p.size * 0.72, 0, 0, Math.PI * 2);
           ctx.fill();
+        } else if (p.kind === "firefly") {
+          const glow = 0.35 + (Math.sin(p.phase * 2.2) + 1) * 0.25;
+          ctx.fillStyle = `rgba(240, 214, 138, ${glow})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 1.4, 0, Math.PI * 2);
+          ctx.fill();
         } else {
-          ctx.fillStyle = "rgba(232, 212, 162, 0.45)";
+          ctx.fillStyle = "rgba(232, 212, 162, 0.42)";
           ctx.beginPath();
           ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
           ctx.fill();
@@ -527,14 +573,18 @@
       // Full-viewport sky & water backdrop so mobile/ultrawide screens have zero black bars
       this.drawBackdrop(ctx, width, height);
 
-      // Centered logical garden stage
+      // Centered logical garden stage (ordered far-to-near for natural depth)
       ctx.save();
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
+      this.drawDistantShrineSilhouettes(ctx);
+      this.drawLightRays(ctx);
+      this.drawPondLifeAndReflections(ctx);
       this.drawWaterRipples(ctx);
       this.drawMistLayer(ctx);
-      this.drawDistantGardenLantern(ctx, 1082, 286);
+      this.drawDistantGardenLantern(ctx, 1082, 286, 1.0);
+      this.drawDistantGardenLantern(ctx, 646, 596, 0.85);
 
       // Bridges behind/between terraces
       for (const bridge of BRIDGES) {
@@ -546,7 +596,12 @@
         this.drawTerrace(ctx, terrace);
       }
 
-      // Stones & decorative foliage
+      // Small stone pathways winding across terraces & pond edge
+      for (const path of STONE_PATHWAYS) {
+        this.drawStonePathway(ctx, path);
+      }
+
+      // Stones & decorative foliage, flowers, moss, and lotus
       for (const stone of STONES) {
         this.drawStoneCluster(ctx, stone);
       }
@@ -554,17 +609,20 @@
         this.drawDecorativePlant(ctx, plant);
       }
 
-      // Multiple bonsai trees
+      // Multiple detailed bonsai trees
       for (const tree of BONSAI_TREES) {
         this.drawBonsaiTree(ctx, tree);
       }
 
-      // Player placeholder & drifting petals
+      // Player placeholder & drifting petals / fireflies
       this.drawPlayerPlaceholder(ctx, this.player.x, this.player.y);
       this.particles.draw(ctx);
 
       // Basic polariscope optical lens visual revealing hidden bridge stress lines
       this.drawPolariscopeVisual(ctx, this.polariscope);
+
+      // Subtle foreground corner framing (kept away from gameplay terraces & bridges)
+      this.drawForegroundScenery(ctx);
 
       ctx.restore();
       ctx.restore();
@@ -581,7 +639,7 @@
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, width, horizonY + 4);
 
-      // Soft morning sun / moon halo
+      // Soft celestial sun / moon disc & atmospheric halo
       const sunX = width * 0.74;
       const sunY = height * 0.24;
       const sunRadius = Math.max(width, height) * 0.24;
@@ -591,13 +649,20 @@
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, width, horizonY);
 
-      // Layered misty mountain silhouettes
-      this.drawMountainLayer(ctx, width, horizonY, 0.2, PALETTE.hillFar, 0.0);
-      this.drawMountainLayer(ctx, width, horizonY, 0.13, PALETTE.hillMid, 1.8);
+      ctx.fillStyle = "rgba(247, 236, 208, 0.28)";
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, Math.min(width, height) * 0.036, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Water basin fill
+      // Three layered misty mountain silhouettes for depth
+      this.drawMountainLayer(ctx, width, horizonY, 0.22, PALETTE.hillFar, 0.0);
+      this.drawMountainLayer(ctx, width, horizonY, 0.15, PALETTE.hillMid, 1.8);
+      this.drawMountainLayer(ctx, width, horizonY, 0.09, PALETTE.hillNear, 3.4);
+
+      // Water basin fill with soft horizon reflection
       const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
       waterGrad.addColorStop(0, PALETTE.waterTop);
+      waterGrad.addColorStop(0.35, "#132923");
       waterGrad.addColorStop(1, PALETTE.waterDeep);
       ctx.fillStyle = waterGrad;
       ctx.fillRect(0, horizonY, width, height - horizonY);
@@ -607,7 +672,7 @@
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.moveTo(0, baseY + 12);
-      const steps = 8;
+      const steps = 9;
       for (let i = 0; i <= steps; i++) {
         const x = (width / steps) * i;
         const h =
@@ -620,20 +685,157 @@
       ctx.fill();
     }
 
+    drawDistantShrineSilhouettes(ctx) {
+      ctx.save();
+      // Subtle distant curved garden bridge / pagoda roof & misty pine silhouettes
+      ctx.fillStyle = "rgba(20, 38, 30, 0.55)";
+
+      // Left-rear pagoda silhouette on distant ridge
+      ctx.save();
+      ctx.translate(290, 355);
+      ctx.fillRect(-10, -24, 20, 24);
+      for (let tier = 0; tier < 2; tier++) {
+        const y = -22 - tier * 15;
+        const w = 24 - tier * 5;
+        ctx.beginPath();
+        ctx.moveTo(-w, y);
+        ctx.quadraticCurveTo(0, y - 10, w, y);
+        ctx.lineTo(w - 5, y + 4);
+        ctx.lineTo(-w + 5, y + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillRect(-1.5, -48, 3, 12);
+      ctx.restore();
+
+      // Distant soft bamboo & pine silhouettes along horizon
+      ctx.fillStyle = "rgba(24, 45, 36, 0.42)";
+      for (let i = 0; i < 6; i++) {
+        const px = 420 + i * 115;
+        const py = 368 + (i % 2) * 14;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 36, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawLightRays(ctx) {
+      ctx.save();
+      const pulse = 0.045 + Math.sin(this.state.time * 0.6) * 0.012;
+      const rayGrad = ctx.createLinearGradient(960, 40, 560, 520);
+      rayGrad.addColorStop(0, `rgba(244, 226, 184, ${pulse * 1.4})`);
+      rayGrad.addColorStop(1, "rgba(244, 226, 184, 0)");
+      ctx.fillStyle = rayGrad;
+
+      const rays = [
+        [920, 20, 1020, 20, 680, 520, 540, 520],
+        [1080, 40, 1170, 40, 910, 500, 790, 500],
+      ];
+      for (const [x1, y1, x2, y2, x3, y3, x4, y4] of rays) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x3, y3);
+        ctx.lineTo(x4, y4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawPondLifeAndReflections(ctx) {
+      ctx.save();
+      const t = this.state.time;
+
+      // Soft warm lantern & sun reflection shimmer column on pond water
+      const reflectGrad = ctx.createLinearGradient(0, 520, 0, 700);
+      reflectGrad.addColorStop(0, "rgba(240, 202, 130, 0.12)");
+      reflectGrad.addColorStop(1, "rgba(240, 202, 130, 0)");
+      ctx.fillStyle = reflectGrad;
+      ctx.beginPath();
+      ctx.ellipse(945 + Math.sin(t * 1.4) * 5, 610, 52, 85, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shallow submerged river pebbles near pond borders
+      ctx.fillStyle = "rgba(44, 72, 62, 0.45)";
+      const pebbles = [
+        [165, 668, 12, 5], [190, 676, 8, 4], [410, 668, 11, 5],
+        [820, 672, 14, 5], [1085, 664, 12, 5],
+      ];
+      for (const [px, py, rx, ry] of pebbles) {
+        ctx.beginPath();
+        ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gentle koi fish silhouettes gliding under the pond surface
+      for (const koi of KOI_FISH) {
+        const theta = t * koi.speed + koi.phase;
+        const kx = koi.baseX + Math.cos(theta) * koi.radiusX;
+        const ky = koi.baseY + Math.sin(theta * 2) * koi.radiusY;
+        const dx = -Math.sin(theta) * koi.radiusX * koi.speed;
+        const dy = Math.cos(theta * 2) * koi.radiusY * 2 * koi.speed;
+        const heading = Math.atan2(dy, dx);
+        const tailWag = Math.sin(t * 5.2 + koi.phase) * 0.25;
+
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(heading);
+        ctx.globalAlpha = 0.56;
+        ctx.fillStyle = koi.color;
+
+        // Body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 13, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tail fin
+        ctx.beginPath();
+        ctx.moveTo(-11, 0);
+        ctx.lineTo(-20, -4 + tailWag * 8);
+        ctx.lineTo(-18, 0);
+        ctx.lineTo(-20, 4 + tailWag * 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
     drawWaterRipples(ctx) {
       ctx.save();
-      ctx.strokeStyle = PALETTE.waterShimmer;
-      ctx.lineWidth = 1.5;
       const t = this.state.time;
-      for (let i = 0; i < 9; i++) {
-        const y = 555 + i * 17;
-        const x = 140 + ((i * 137 + t * 14) % 980);
-        const w = 54 + (i % 3) * 28;
+      ctx.strokeStyle = PALETTE.waterShimmer;
+      ctx.lineWidth = 1.4;
+
+      // Drifting horizontal water shimmer lines
+      for (let i = 0; i < 10; i++) {
+        const y = 552 + i * 16;
+        const x = 110 + ((i * 137 + t * 14) % 1020);
+        const w = 52 + (i % 3) * 28;
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x + w, y);
         ctx.stroke();
       }
+
+      // Expanding concentric pond ripples around lotus clusters & pond lantern
+      const rippleCenters = [
+        [220, 634, 0],
+        [646, 616, 1.5],
+        [752, 636, 2.8],
+      ];
+      for (const [cx, cy, offset] of rippleCenters) {
+        const cycle = (t * 0.45 + offset) % 1;
+        const r = 14 + cycle * 32;
+        ctx.strokeStyle = `rgba(176, 232, 224, ${(1 - cycle) * 0.24})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, r * 0.34, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
 
@@ -683,7 +885,7 @@
         ctx.stroke();
       }
 
-      // Thick mossy terrace cap
+      // Thick mossy terrace cap with overhanging tufts
       const mossGrad = ctx.createLinearGradient(x, y - mossArch, x, y + 22);
       mossGrad.addColorStop(0, PALETTE.mossHighlight);
       mossGrad.addColorStop(0.55, PALETTE.mossTop);
@@ -699,6 +901,41 @@
       ctx.closePath();
       ctx.fill();
 
+      // Subtle hanging moss drapes along stone rim
+      ctx.fillStyle = PALETTE.mossShadow;
+      for (let mx = x + 28; mx < x + width - 24; mx += 48) {
+        ctx.beginPath();
+        ctx.ellipse(mx, y + 23, 8, 4.5, 0, 0, Math.PI);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    drawStonePathway(ctx, { stones }) {
+      ctx.save();
+      for (const s of stones) {
+        // Subtle shadow bed
+        ctx.fillStyle = "rgba(18, 30, 23, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y + 2, s.w * 0.52, s.h * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Flat stepping stone
+        ctx.fillStyle = PALETTE.pathStone;
+        ctx.strokeStyle = PALETTE.pathStoneEdge;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, s.w * 0.5, s.h * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sunlit top bevel
+        ctx.fillStyle = "rgba(218, 226, 214, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(s.x - 1, s.y - 1, s.w * 0.34, s.h * 0.26, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -749,76 +986,137 @@
       ctx.restore();
     }
 
-    drawBonsaiTree(ctx, { x, y, scale, palette, potColor, trunkPoints, pads }) {
+    drawBonsaiTree(ctx, { x, y, scale, palette, potColor, trunkPoints, pads, blossomSpecks }) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
 
-      // Optional ceramic bonsai pot
+      // Optional glazed ceramic bonsai pot with corner feet & mossy soil
       if (potColor) {
+        ctx.fillStyle = PALETTE.stoneDark;
+        ctx.fillRect(-26, 0, 8, 4);
+        ctx.fillRect(18, 0, 8, 4);
+
         ctx.fillStyle = potColor;
         ctx.beginPath();
-        ctx.moveTo(-34, -22);
-        ctx.lineTo(34, -22);
-        ctx.lineTo(26, 2);
-        ctx.lineTo(-26, 2);
+        ctx.moveTo(-36, -22);
+        ctx.lineTo(36, -22);
+        ctx.lineTo(27, 1);
+        ctx.lineTo(-27, 1);
         ctx.closePath();
         ctx.fill();
 
         ctx.fillStyle = PALETTE.potRim;
-        ctx.fillRect(-36, -26, 72, 5);
+        ctx.fillRect(-38, -26, 76, 5);
+
+        // Moss soil mound inside pot
+        ctx.fillStyle = PALETTE.mossTop;
+        ctx.beginPath();
+        ctx.ellipse(0, -25, 29, 5, 0, Math.PI, 0);
+        ctx.fill();
       }
 
-      // Gnarled bonsai trunk
+      // Gnarled bonsai trunk with flared nebari roots
       const [x0, y0, cx1, cy1, cx2, cy2, x1, y1] = trunkPoints;
       const baseY = potColor ? -24 : 2;
       ctx.lineCap = "round";
+
+      // Exposed surface roots
       ctx.strokeStyle = PALETTE.trunkDark;
-      ctx.lineWidth = 15;
+      ctx.lineWidth = 6;
+      for (const rootDir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x0, baseY - 4);
+        ctx.quadraticCurveTo(rootDir * 10, baseY + 1, rootDir * 18, baseY + 3);
+        ctx.stroke();
+      }
+
+      // Main tapered trunk silhouette
+      ctx.strokeStyle = PALETTE.trunkDark;
+      ctx.lineWidth = 17;
       ctx.beginPath();
       ctx.moveTo(x0, baseY + y0);
       ctx.bezierCurveTo(cx1, baseY + cy1, cx2, baseY + cy2, x1, baseY + y1);
       ctx.stroke();
 
-      ctx.strokeStyle = PALETTE.trunkLight;
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = PALETTE.trunkMid;
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.moveTo(x0 - 2, baseY + y0);
-      ctx.bezierCurveTo(cx1 - 2, baseY + cy1, cx2 - 2, baseY + cy2, x1 - 2, baseY + y1);
+      ctx.moveTo(x0 - 1, baseY + y0);
+      ctx.bezierCurveTo(cx1 - 1, baseY + cy1, cx2 - 1, baseY + cy2, x1 - 1, baseY + y1);
       ctx.stroke();
 
-      // Secondary branches to foliage pads
+      ctx.strokeStyle = PALETTE.trunkLight;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x0 - 3, baseY + y0 - 2);
+      ctx.bezierCurveTo(cx1 - 3, baseY + cy1, cx2 - 2, baseY + cy2, x1 - 2, baseY + y1);
+      ctx.stroke();
+
+      // Secondary branches & fine twigs into foliage clouds
       ctx.strokeStyle = PALETTE.trunkDark;
-      ctx.lineWidth = 5;
       for (const pad of pads) {
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(cx2 * 0.55, baseY + cy2 * 0.88);
-        ctx.quadraticCurveTo(pad.x * 0.6, baseY + pad.y + 16, pad.x, baseY + pad.y);
+        ctx.moveTo(cx2 * 0.55, baseY + cy2 * 0.85);
+        ctx.quadraticCurveTo(pad.x * 0.6, baseY + pad.y + 18, pad.x, baseY + pad.y + 2);
+        ctx.stroke();
+
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pad.x * 0.65, baseY + pad.y + 9);
+        ctx.lineTo(pad.x - pad.rx * 0.35, baseY + pad.y);
         ctx.stroke();
       }
 
-      // Layered organic foliage pads
+      // Organic multi-lobe foliage clouds
       const sway = Math.sin(this.state.time * 1.1 + x * 0.02) * 1.6;
       for (const pad of pads) {
-        this.drawFoliagePad(ctx, pad.x + sway, baseY + pad.y, pad.rx, pad.ry, palette);
+        this.drawFoliagePad(ctx, pad.x + sway, baseY + pad.y, pad.rx, pad.ry, palette, blossomSpecks);
       }
 
       ctx.restore();
     }
 
-    drawFoliagePad(ctx, x, y, rx, ry, palette) {
+    drawFoliagePad(ctx, x, y, rx, ry, palette, blossomSpecks) {
       const [dark, mid, light] = palette;
-      const layers = [
-        { dx: 0, dy: 4, scale: 1.0, color: dark },
-        { dx: -rx * 0.14, dy: 0, scale: 0.88, color: mid },
-        { dx: rx * 0.16, dy: -3, scale: 0.72, color: light },
+      const puffs = [
+        { dx: -rx * 0.42, dy: 2, scale: 0.62 },
+        { dx: rx * 0.42, dy: 2, scale: 0.62 },
+        { dx: 0, dy: 3, scale: 0.92 },
+        { dx: -rx * 0.18, dy: -2, scale: 0.7 },
+        { dx: rx * 0.2, dy: -2, scale: 0.68 },
       ];
 
-      for (const layer of layers) {
-        ctx.fillStyle = layer.color;
+      // Shadow underside
+      ctx.fillStyle = dark;
+      for (const p of puffs) {
         ctx.beginPath();
-        ctx.ellipse(x + layer.dx, y + layer.dy, rx * layer.scale, ry * layer.scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + p.dx, y + p.dy + 3, rx * p.scale, ry * p.scale, 0, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Midtone body
+      ctx.fillStyle = mid;
+      for (const p of puffs) {
+        ctx.beginPath();
+        ctx.ellipse(x + p.dx, y + p.dy - 1, rx * p.scale * 0.92, ry * p.scale * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Sunlit crown highlights
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.ellipse(x + rx * 0.08, y - ry * 0.25, rx * 0.56, ry * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (blossomSpecks) {
+        ctx.fillStyle = "rgba(255, 240, 234, 0.58)";
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.arc(x + i * (rx * 0.28), y - ry * 0.1 + (i % 2) * 4, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
@@ -838,6 +1136,7 @@
 
       drawRock(0, 0, rx, ry, PALETTE.stoneBase);
       drawRock(-rx * 0.18, -1, rx * 0.65, ry * 0.72, PALETTE.stoneLight);
+      drawRock(rx * 0.25, 1, rx * 0.45, ry * 0.45, PALETTE.stoneDark);
 
       if (mossy) {
         ctx.fillStyle = PALETTE.mossTop;
@@ -849,6 +1148,16 @@
       if (stacked) {
         drawRock(2, -ry - 2, rx * 0.58, ry * 0.65, PALETTE.stoneLight);
         drawRock(0, -ry * 1.85, rx * 0.34, ry * 0.44, PALETTE.stoneBase);
+      }
+
+      // Tiny grass blades tucked next to the rock
+      ctx.strokeStyle = PALETTE.mossHighlight;
+      ctx.lineWidth = 1.4;
+      for (const gx of [-rx * 0.85, rx * 0.82]) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 2);
+        ctx.quadraticCurveTo(gx - 2, -6, gx + (gx < 0 ? -4 : 4), -9);
+        ctx.stroke();
       }
 
       ctx.restore();
@@ -879,17 +1188,57 @@
             ctx.moveTo(nx - 3, -seg);
             ctx.lineTo(nx + 3, -seg);
             ctx.stroke();
+
+            // Delicate bamboo leaf tufts on upper nodes
+            if (seg > h * 0.45) {
+              ctx.fillStyle = PALETTE.bambooLeaf;
+              const dir = i % 2 === 0 ? 1 : -1;
+              ctx.beginPath();
+              ctx.ellipse(nx + dir * 9, -seg - 3, 8, 2.2, dir * 0.45, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         }
       } else if (plant.kind === "fern") {
         ctx.scale(plant.scale, plant.scale);
-        ctx.strokeStyle = PALETTE.fern;
-        ctx.lineWidth = 2.4;
         for (let i = -2; i <= 2; i++) {
+          ctx.strokeStyle = i % 2 === 0 ? PALETTE.fern : PALETTE.fernLight;
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.quadraticCurveTo(i * 8, -18, i * 15, -14 - Math.abs(i) * 2);
           ctx.stroke();
+        }
+      } else if (plant.kind === "flowers") {
+        ctx.scale(plant.scale, plant.scale);
+        const blossomColor = PALETTE.flowerBlossom[plant.colorIdx % PALETTE.flowerBlossom.length];
+        ctx.strokeStyle = PALETTE.mossTop;
+        ctx.lineWidth = 1.6;
+        for (let i = -1; i <= 1; i++) {
+          const fx = i * 7;
+          const fy = -11 - (i === 0 ? 4 : 0);
+          ctx.beginPath();
+          ctx.moveTo(0, 2);
+          ctx.quadraticCurveTo(fx * 0.4, -6, fx, fy);
+          ctx.stroke();
+
+          ctx.fillStyle = blossomColor;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#f7e7a6";
+          ctx.beginPath();
+          ctx.arc(fx, fy, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (plant.kind === "mossTuft") {
+        ctx.scale(plant.scale, plant.scale);
+        ctx.fillStyle = PALETTE.mossHighlight;
+        for (const [ox, rx, ry] of [[-6, 7, 3.5], [0, 9, 4.5], [7, 6, 3]]) {
+          ctx.beginPath();
+          ctx.ellipse(ox, 1, rx, ry, 0, Math.PI, 0);
+          ctx.fill();
         }
       } else if (plant.kind === "lotus") {
         ctx.scale(plant.scale, plant.scale);
@@ -900,6 +1249,12 @@
         ctx.closePath();
         ctx.fill();
 
+        ctx.strokeStyle = PALETTE.lotusPadHighlight;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(0, -1, 18, 5, 0, 0.4, Math.PI * 1.7);
+        ctx.stroke();
+
         if (plant.hasFlower) {
           ctx.fillStyle = PALETTE.lotusFlower;
           for (let a = -1; a <= 1; a++) {
@@ -907,21 +1262,37 @@
             ctx.ellipse(a * 5, -6, 5, 9, a * 0.35, 0, Math.PI * 2);
             ctx.fill();
           }
+          ctx.fillStyle = "#f5d77f";
+          ctx.beginPath();
+          ctx.arc(0, -6, 2.5, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
       ctx.restore();
     }
 
-    drawDistantGardenLantern(ctx, x, y) {
+    drawDistantGardenLantern(ctx, x, y, scale = 1.0) {
       ctx.save();
       ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const pulse = 0.72 + Math.sin(this.state.time * 2.4 + x) * 0.16;
+
+      // Soft radial lantern glow on surrounding air & moss
+      const glowGrad = ctx.createRadialGradient(0, -6, 2, 0, -6, 42);
+      glowGrad.addColorStop(0, `rgba(245, 202, 120, ${pulse * 0.36})`);
+      glowGrad.addColorStop(1, "rgba(245, 202, 120, 0)");
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(0, -6, 42, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = PALETTE.stoneDark;
       ctx.fillRect(-5, 0, 10, 28);
       ctx.fillStyle = PALETTE.stoneLight;
       ctx.fillRect(-10, -14, 20, 14);
 
-      const pulse = 0.72 + Math.sin(this.state.time * 2.4) * 0.16;
       ctx.fillStyle = `rgba(245, 202, 120, ${pulse})`;
       ctx.fillRect(-4, -10, 8, 8);
 
@@ -932,6 +1303,43 @@
       ctx.lineTo(15, -14);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+    }
+
+    drawForegroundScenery(ctx) {
+      ctx.save();
+      const sway = Math.sin(this.state.time * 1.2) * 2.5;
+
+      // Bottom-left foreground mossy stone & reed blades (kept at extreme corner)
+      ctx.fillStyle = "#16261f";
+      ctx.beginPath();
+      ctx.ellipse(42, 712, 85, 26, 0, Math.PI, 0);
+      ctx.fill();
+
+      ctx.strokeStyle = "#2b4a3a";
+      ctx.lineWidth = 3;
+      for (const [rx, h] of [[18, 62], [32, 76], [48, 52]]) {
+        ctx.beginPath();
+        ctx.moveTo(rx, 720);
+        ctx.quadraticCurveTo(rx + sway * 0.4, 720 - h * 0.6, rx + sway + 8, 720 - h);
+        ctx.stroke();
+      }
+
+      // Bottom-right foreground mossy stone & overhanging fern silhouette
+      ctx.fillStyle = "#16261f";
+      ctx.beginPath();
+      ctx.ellipse(1235, 714, 92, 24, 0, Math.PI, 0);
+      ctx.fill();
+
+      ctx.strokeStyle = "#2b4a3a";
+      ctx.lineWidth = 2.8;
+      for (const [rx, h] of [[1215, 56], [1238, 72], [1256, 60]]) {
+        ctx.beginPath();
+        ctx.moveTo(rx, 720);
+        ctx.quadraticCurveTo(rx - 6 + sway * 0.4, 720 - h * 0.55, rx - 12 + sway, 720 - h);
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
 
